@@ -113,11 +113,13 @@
   .ble-dot { width: 7px; height: 7px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
   .btn-ble.connected .ble-dot { background: #34d399; box-shadow: 0 0 10px #34d399; }
 
-  /* Bottom-Left Camera View Bar */
+  /* Bottom-Center Camera View Bar (stacked cleanly above Dock, zero overlap!) */
   .views-bar {
-    position: fixed; left: 20px; bottom: 20px; z-index: 20;
-    display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100vw - 40px);
+    position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 20;
+    display: flex; gap: 6px; flex-wrap: nowrap; justify-content: center;
+    max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none;
   }
+  .views-bar::-webkit-scrollbar { display: none; }
   .v-btn {
     border: 1px solid rgba(255,255,255,.13); background: var(--glass);
     color: var(--muted); padding: 6px 12px; border-radius: 999px;
@@ -242,7 +244,7 @@
 
   /* Subtle Stark Legend Banner */
   #starkBanner {
-    position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+    position: fixed; bottom: 112px; left: 50%; transform: translateX(-50%);
     z-index: 22; padding: 6px 14px; border-radius: 999px;
     background: rgba(7, 18, 34, .82); border: 1px solid rgba(103,232,249,.48);
     color: #bae6fd; font-size: 11.5px; letter-spacing: .5px;
@@ -402,7 +404,7 @@ const pcbToTownZ = my => 38 - my * 0.86;
 
 const EFFECTS = [
   { id:0, name:'🌌 极光圣诞', sky:'极光圣诞夜 · Aurora Christmas', mood:'✨ 居民仰望漫天极光 · 森林驯鹿角泛起微光',
-    zen:'#030b1c', mid:'#08274a', hor:'#186a69', fog:'#0b2238', sun:'#7de2ff', amb:'#385a82', aurora:1.0, lanterns:0.15, snow:1.0, sakura:0, rainUmbrella:false, dot:'#34d399', mallAccent:'#5ef2d6' },
+    zen:'#020714', mid:'#071d3a', hor:'#104d5c', fog:'#081b30', sun:'#7de2ff', amb:'#385a82', aurora:1.0, lanterns:0.15, snow:1.0, sakura:0, rainUmbrella:false, dot:'#34d399', mallAccent:'#5ef2d6' },
   { id:1, name:'❄️ 冰雪纷飞', sky:'漫天飞雪夜 · Blizzard Snowfall', mood:'☂️ 大雪纷飞 · 街上行人撑起彩色冬日小伞',
     zen:'#0a1730', mid:'#1a355c', hor:'#6c91bc', fog:'#28456b', sun:'#d6ecff', amb:'#5a789e', aurora:0.15, lanterns:0.0, snow:2.4, sakura:0, rainUmbrella:true, dot:'#93c5fd', mallAccent:'#7dd3fc' },
   { id:2, name:'🏮 星河天灯', sky:'星河祈愿夜 · Sky Lanterns', mood:'🏮 万盏天灯升空 · 人们在广场合十祈愿',
@@ -1227,52 +1229,58 @@ async function init3D() {
   mallTex.colorSpace = THREE.SRGBColorSpace;
   mallTex.anisotropy = 8;
 
-  // Architectural mall body (modern glass & warm limestone atrium)
-  const mallStone = makeShellMat({ color: 0x262d3d, roughness: 0.42, metalness: 0.28 });
-  const mallTrim  = makeShellMat({ color: 0xe6be68, roughness: 0.22, metalness: 0.85 });
+  // Architectural mall body (luxury dark brushed architectural glass & gold trim)
+  const mallStone = makeShellMat({ color: 0x161d2b, roughness: 0.34, metalness: 0.52 });
+  const mallTrim  = makeShellMat({ color: 0xe8c26a, roughness: 0.20, metalness: 0.88 });
   const snowRoof  = makeShellMat({ color: 0xedf4ff, roughness: 0.72, metalness: 0.05 });
 
-  // Main curved-front podium & upper tower
-  const mallBody = new THREE.Mesh(new THREE.BoxGeometry(24.5, 11.2, 11.5), mallStone);
-  mallBody.position.set(0, 5.6, -1.6); mallBody.castShadow = true; mallBody.receiveShadow = true;
+  // Recessed main podium & upper tower so the full-width curved LED screen wraps cleanly proud of the facade!
+  const mallBody = new THREE.Mesh(new THREE.BoxGeometry(24.2, 11.2, 10.2), mallStone);
+  mallBody.position.set(0, 5.6, -2.2); mallBody.castShadow = true; mallBody.receiveShadow = true;
   mallGroup.add(mallBody);
+
+  // Glowing vertical architectural champagne-gold edge fins on left & right corners
+  for (const sx of [-12.2, 12.2]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 10.6, 0.42), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.18, 0.62) }));
+    fin.position.set(sx, 5.7, 2.95);
+    mallGroup.add(fin);
+  }
 
   // Warm glowing interior ground-floor shopping arcade windows (real interior depth!)
   const mallAtriumGlow = new THREE.Mesh(
-    new THREE.BoxGeometry(22.4, 3.2, 12.0),
+    new THREE.BoxGeometry(22.4, 3.2, 11.4),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.05, 0.58) })
   );
-  mallAtriumGlow.position.set(0, 1.8, -1.3);
+  mallAtriumGlow.position.set(0, 1.8, -1.6);
   mallGroup.add(mallAtriumGlow);
 
   // Vertical golden architectural mullions across the ground arcade
   for (let i = -5; i <= 5; i++) {
     const col = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.6, 0.45), mallTrim);
-    col.position.set(i * 2.1, 1.8, 4.75);
+    col.position.set(i * 2.1, 1.8, 4.25);
     mallGroup.add(col);
   }
   // Entrance glass canopy + warm golden entrance rim
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.35, 3.2), mallTrim);
-  canopy.position.set(0, 3.65, 5.9); canopy.castShadow = true;
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.35, 3.2), mallTrim);
+  canopy.position.set(0, 3.65, 5.4); canopy.castShadow = true;
   mallGroup.add(canopy);
 
-  // Rooftop cornice + thick sculpted snow blanket + glowing rooftop "LUMINA" crown sign
-  const mallRoof = new THREE.Mesh(new THREE.BoxGeometry(25.4, 0.7, 12.4), mallTrim);
-  mallRoof.position.set(0, 11.35, -1.6);
+  // Rooftop cornice + thick sculpted snow blanket
+  const mallRoof = new THREE.Mesh(new THREE.BoxGeometry(25.2, 0.7, 11.6), mallTrim);
+  mallRoof.position.set(0, 11.35, -1.8);
   mallGroup.add(mallRoof);
-  const mallSnow = new THREE.Mesh(new THREE.BoxGeometry(24.8, 0.9, 11.8), snowRoof);
-  mallSnow.position.set(0, 12.0, -1.6); mallSnow.receiveShadow = true;
+  const mallSnow = new THREE.Mesh(new THREE.BoxGeometry(24.6, 0.9, 11.0), snowRoof);
+  mallSnow.position.set(0, 12.0, -1.8); mallSnow.receiveShadow = true;
   mallGroup.add(mallSnow);
 
-  // THE LAS VEGAS SPHERE / SHINJUKU WRAPAROUND CURVED LED MEDIA FACADE!
-  // Smooth curved cylindrical arc wrapping the front & rounded flanks of the upper mall stories!
-  const screenGeo = new THREE.CylinderGeometry(13.8, 13.8, 7.1, 36, 1, true, -Math.PI * 0.36, Math.PI * 0.72);
-  // Flip normals outward & map UVs cleanly left-to-right
+  // THE LAS VEGAS SPHERE / SHINJUKU FULL-WIDTH WRAPAROUND CURVED LED MEDIA FACADE!
+  // Radius 18.8 spanning ±0.66 rad (~23.1 units wide!) sits cleanly proud of the recessed front wall with zero side gaps!
+  const screenGeo = new THREE.CylinderGeometry(18.8, 18.8, 7.1, 44, 1, true, -0.66, 1.32);
   const mallShaderUniforms = {
     tMedia: { value: mallTex },
     uTime: { value: 0 },
     uAccent: { value: new THREE.Color(EFFECTS[0].mallAccent) },
-    uBri: { value: 1.55 },
+    uBri: { value: 1.62 },
   };
   const mallScreenMat = new THREE.ShaderMaterial({
     uniforms: mallShaderUniforms,
@@ -1289,33 +1297,32 @@ async function init3D() {
       varying vec2 vUv; varying vec3 vWN, vWP;
       void main(){
         vec3 tex = texture2D(tMedia, vUv).rgb;
-        // Authentic Las Vegas micro-LED pixel grid + subtle horizontal scanline luster
-        vec2 grid = fract(vUv * vec2(128.0, 64.0));
+        // Authentic Las Vegas micro-LED pixel grid + silky scanline luster
+        vec2 grid = fract(vUv * vec2(144.0, 72.0));
         float ledDot = smoothstep(0.06, 0.24, grid.x) * smoothstep(0.94, 0.76, grid.x)
                      * smoothstep(0.06, 0.24, grid.y) * smoothstep(0.94, 0.76, grid.y);
-        float micro = mix(0.76, 1.18, ledDot);
+        float micro = mix(0.78, 1.20, ledDot);
         // Glossy curved glass Fresnel reflection + sweeping holographic sheen
         vec3 V = normalize(cameraPosition - vWP);
-        float fres = pow(1.0 - max(dot(normalize(vWN), V), 0.0), 3.0);
-        float sweep = exp(-pow(fract(vUv.x - uTime * 0.12) - 0.5, 2.0) * 85.0) * 0.24;
-        // Subtle glowing architectural bezel frame
-        float edge = smoothstep(0.0, 0.025, vUv.x) * smoothstep(1.0, 0.975, vUv.x)
-                   * smoothstep(0.0, 0.05, vUv.y) * smoothstep(1.0, 0.95, vUv.y);
+        float fres = pow(1.0 - max(dot(normalize(vWN), V), 0.0), 2.8);
+        float sweep = exp(-pow(fract(vUv.x - uTime * 0.12) - 0.5, 2.0) * 85.0) * 0.28;
+        float edge = smoothstep(0.0, 0.022, vUv.x) * smoothstep(1.0, 0.978, vUv.x)
+                   * smoothstep(0.0, 0.045, vUv.y) * smoothstep(1.0, 0.955, vUv.y);
         vec3 col = tex * micro * uBri;
-        col += uAccent * (fres * 0.65 + sweep + (1.0 - edge) * 0.85);
+        col += uAccent * (fres * 0.72 + sweep + (1.0 - edge) * 0.92);
         gl_FragColor = vec4(col, 1.0);
       }`
   });
   const curvedScreen = new THREE.Mesh(screenGeo, mallScreenMat);
-  curvedScreen.position.set(0, 7.55, -7.8); // wraps seamlessly across the front face (z ≈ +6.0) & rounded sides!
+  curvedScreen.position.set(0, 7.55, -12.1); // center front sits at z = +6.7, flanks tuck seamlessly into z = +2.8 at x = ±11.5!
   curvedScreen.userData = { kind: 'mall' };
   clickableTargets.push(curvedScreen);
   mallGroup.add(curvedScreen);
 
-  // Curved brass LED housing frame top & bottom
-  const ringTop = new THREE.Mesh(new THREE.TorusGeometry(13.86, 0.22, 8, 36, Math.PI * 0.72), mallTrim);
-  ringTop.rotation.x = Math.PI / 2; ringTop.rotation.z = Math.PI * 0.14; ringTop.position.set(0, 11.15, -7.8);
-  const ringBot = ringTop.clone(); ringBot.position.y = 3.95;
+  // Matched full-width curved brass LED bezel rings top & bottom
+  const ringTop = new THREE.Mesh(new THREE.TorusGeometry(18.88, 0.22, 8, 44, 1.32), mallTrim);
+  ringTop.rotation.x = Math.PI / 2; ringTop.rotation.z = Math.PI / 2 - 0.66; ringTop.position.set(0, 11.12, -12.1);
+  const ringBot = ringTop.clone(); ringBot.position.y = 3.98;
   mallGroup.add(ringTop, ringBot);
 
   // --- 8B. ESP32-C3 SUPERMINI (J1/J2, back-right) -> "CENTRAL CLOCKTOWER STATION" ---
@@ -2049,8 +2056,8 @@ async function init3D() {
   // ==================== 14. SMOOTH ORBIT CAMERA + LIVE TRAM-CHASE + CLICK RAYCAST ====================
   const VIEWS = [
     { name:'小镇全景',     theta: 0.46, phi: 0.56, dist: 122, tx:  0, ty:  4, tz:  4 },
-    { name:'星雪激光商场', theta: 0.24, phi: 0.22, dist:  40, tx:  0, ty:  6.8, tz: 21 },
-    { name:'广场主圣诞树', theta:-0.42, phi: 0.30, dist:  34, tx:  0, ty:  8.5, tz: -2 },
+    { name:'星雪激光商场', theta: 0.22, phi: 0.20, dist:  42, tx:  0, ty:  6.6, tz: 21 },
+    { name:'广场主圣诞树', theta: 2.38, phi: 0.28, dist:  31, tx:  0, ty:  7.2, tz: -2 },
     { name:'追随冬日电车', theta: 0.50, phi: 0.28, dist:  28, tx:  0, ty:  3.5, tz:  0, chaseTram: true },
     { name:'俯瞰隐藏树影', theta: 0.00, phi: 1.24, dist: 118, tx:  0, ty:  0, tz: -2 },
   ];
@@ -2231,18 +2238,18 @@ async function init3D() {
         mallCtx.fillRect(46 + i * 36, 224 - bh, 24, bh);
       }
     } else {
-      // Page 0: Signature Luxury Greeting Card Billboard!
-      mallCtx.strokeStyle = 'rgba(246,211,127,0.8)'; mallCtx.lineWidth = 3;
-      mallCtx.strokeRect(18, 18, W - 36, H - 36);
+      // Page 0: Signature Luxury Greeting Card Billboard (padded cleanly so nothing clips on curved wings!)
+      mallCtx.strokeStyle = 'rgba(246,211,127,0.85)'; mallCtx.lineWidth = 3;
+      mallCtx.strokeRect(36, 18, W - 72, H - 36);
       mallCtx.textAlign = 'center';
-      mallCtx.fillStyle = ef.mallAccent; mallCtx.font = 'bold 18px monospace';
-      mallCtx.fillText('✦  LUMINA CHRISTMAS TOWN · BY BAITICS  ✦', W / 2, 58);
+      mallCtx.fillStyle = ef.mallAccent; mallCtx.font = 'bold 17px monospace';
+      mallCtx.fillText('✦  LUMINA TOWN · BY BAITICS  ✦', W / 2, 56, 400);
       mallCtx.fillStyle = '#fff6d8'; mallCtx.font = 'bold 54px "Segoe UI", "PingFang SC", sans-serif';
-      mallCtx.fillText(state.name, W / 2, 134);
+      mallCtx.fillText(state.name, W / 2, 134, 400);
       mallCtx.fillStyle = '#9ceeff'; mallCtx.font = '600 26px "Segoe UI", "PingFang SC", sans-serif';
-      mallCtx.fillText(state.msg, W / 2, 192);
-      mallCtx.fillStyle = 'rgba(255,230,160,0.85)'; mallCtx.font = '14px monospace';
-      mallCtx.fillText('2026 · DEC 25 · CLICK TO SWITCH CHANNEL', W / 2, 226);
+      mallCtx.fillText(state.msg, W / 2, 190, 400);
+      mallCtx.fillStyle = 'rgba(255,230,160,0.88)'; mallCtx.font = 'bold 13px monospace';
+      mallCtx.fillText('2026 · DEC 25 · CLICK SCREEN TO SWITCH', W / 2, 224, 400);
     }
     mallTex.needsUpdate = true;
   }
