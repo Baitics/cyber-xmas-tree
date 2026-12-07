@@ -628,16 +628,23 @@ scene.add(new THREE.Mesh(
     fragmentShader: `uniform vec3 uZen,uMid,uHor; uniform float uTime; varying vec3 vD;
       float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       void main(){
-        float h = clamp(vD.y * 0.85 + 0.15, 0.0, 1.0);
-        vec3 c = mix(uZen * 0.75, uHor, smoothstep(0.0, 0.22, h));
-        c = mix(c, uMid, smoothstep(0.18, 0.45, h));
-        c = mix(c, uZen, smoothstep(0.40, 0.88, h));
-        if (vD.y > 0.0) {
-          vec2 g = floor(vD.xz / (vD.y + 0.16) * 48.0);
-          float r = h21(g);
-          if (r > 0.966) {
-            float tw = 0.45 + 0.55 * sin(uTime * (2.0 + r * 4.5) + r * 90.0);
-            c += vec3(1.25, 1.15, 0.96) * tw * smoothstep(0.0, 0.30, vD.y) * 0.95;
+        // Smooth full-sphere atmospheric twilight gradient (zero hard black horizon cutoff!)
+        float y = vD.y;
+        vec3 deep = uZen * 0.82;
+        vec3 c = mix(deep, uHor, smoothstep(-0.42, 0.06, y));
+        c = mix(c, uMid, smoothstep(0.04, 0.36, y));
+        c = mix(c, uZen, smoothstep(0.32, 0.85, y));
+        // Pinpoint circular twinkling stars (no blocky grid pixels!)
+        if (y > 0.02) {
+          vec2 st = vD.xz / (y + 0.28) * 34.0;
+          vec2 id = floor(st), f = fract(st) - 0.5;
+          float r = h21(id);
+          if (r > 0.945) {
+            vec2 off = vec2(h21(id + 13.7), h21(id + 29.3)) - 0.5;
+            float d = length(f - off * 0.55);
+            float star = smoothstep(0.11, 0.015, d);
+            float tw = 0.5 + 0.5 * sin(uTime * (1.8 + r * 4.0) + r * 95.0);
+            c += vec3(1.25, 1.16, 0.98) * star * tw * smoothstep(0.02, 0.28, y) * 0.95;
           }
         }
         gl_FragColor = vec4(c, 1.0);
@@ -705,22 +712,26 @@ shopLights.forEach(([x,y,z,col,inten,dist]) => {
 const heroGroup = new THREE.Group();
 scene.add(heroGroup);
 
-// Subtle dark obsidian-mist base disc with soft radial alpha fade (NO stark white pancake!)
-const mistDiscMat = new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false,
-  uniforms: { uCol: { value: new THREE.Color(0x0c1a2e) }, uGlow: { value: new THREE.Color(0xffc978) } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `uniform vec3 uCol, uGlow; varying vec2 vUv;
-    void main(){
-      float r = length(vUv - 0.5) * 2.0;
-      float alpha = smoothstep(1.0, 0.28, r) * 0.72;
-      vec3 c = mix(uGlow * 0.22 + uCol, uCol * 0.4, smoothstep(0.18, 0.85, r));
-      gl_FragColor = vec4(c, alpha);
-    }`
-});
-const mistDisc = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), mistDiscMat);
-mistDisc.rotation.x = -Math.PI / 2; mistDisc.position.y = -4.65;
-heroGroup.add(mistDisc);
+// Collectible Museum Walnut + Champagne-Gold Diorama Plinth seated snugly beneath LittlestTokyo!
+const plinthGroup = new THREE.Group();
+const plinthSnow = new THREE.Mesh(
+  new THREE.CylinderGeometry(6.6, 6.7, 0.22, 48),
+  new THREE.MeshStandardMaterial({ color: 0xdce8f8, roughness: 0.72, metalness: 0.06 })
+);
+plinthSnow.position.y = -0.11; plinthSnow.receiveShadow = true;
+const plinthBrass = new THREE.Mesh(
+  new THREE.CylinderGeometry(6.82, 6.86, 0.14, 48),
+  new THREE.MeshStandardMaterial({ color: 0xe6be68, roughness: 0.24, metalness: 0.88 })
+);
+plinthBrass.position.y = -0.26;
+const plinthWalnut = new THREE.Mesh(
+  new THREE.CylinderGeometry(6.75, 6.35, 0.72, 48),
+  new THREE.MeshStandardMaterial({ color: 0x1c1411, roughness: 0.45, metalness: 0.16 })
+);
+plinthWalnut.position.y = -0.68;
+plinthGroup.add(plinthSnow, plinthBrass, plinthWalnut);
+plinthGroup.position.y = -4.2;
+heroGroup.add(plinthGroup);
 
 // Delicate Sculpted Street-Corner Christmas Tree (proportionally sized to LittlestTokyo!)
 function buildCornerTree() {
@@ -804,10 +815,10 @@ gltfLoader.load(
     model.position.sub(center); // perfectly centered at (0, 0, 0)!
     const box2 = new THREE.Box3().setFromObject(model);
     groundY = box2.min.y;
-    mistDisc.position.y = groundY - 0.08;
+    plinthGroup.position.y = groundY + 0.04;
 
-    // Position sculpted corner Christmas tree snugly on the front-left corner sidewalk!
-    cornerTree.group.position.set(box2.min.x + 1.5, groundY + 0.12, box2.max.z - 0.6);
+    // Position sculpted corner Christmas tree snugly on the snow-rimmed front-left street corner!
+    cornerTree.group.position.set(box2.min.x + 1.55, groundY + 0.06, box2.max.z - 0.85);
 
     model.traverse(o => {
       if (o.isMesh) {
@@ -896,13 +907,13 @@ for (let i = 0; i < 20; i++) {
 
 // ==================== 8. TIGHT CINEMATIC HERO CAMERA (FILLS 75–85% OF VIEWPORT!) ====================
 const VIEWS = [
-  { name:'全景',   theta:  0.62, phi: 0.22, dist: 16.2, tx:  0.0, ty:  0.2, tz:  0.0 },
-  { name:'街角',   theta:  0.22, phi: 0.06, dist: 10.6, tx:  0.4, ty: -1.8, tz:  2.2 },
-  { name:'屋檐',   theta: -0.78, phi: 0.42, dist: 13.8, tx:  0.0, ty:  1.4, tz:  0.0 },
-  { name:'圣诞树', theta: -0.32, phi: 0.16, dist:  8.8, tx: -3.2, ty: -2.6, tz:  3.6 },
+  { name:'全景',   theta:  0.46, phi: 0.22, dist: 21.8, tx:  0.0, ty: -0.2, tz:  0.0 },
+  { name:'街角',   theta:  0.16, phi: 0.08, dist: 13.8, tx:  0.2, ty: -1.6, tz:  1.8 },
+  { name:'屋檐',   theta: -0.78, phi: 0.40, dist: 17.5, tx:  0.0, ty:  1.0, tz:  0.0 },
+  { name:'圣诞树', theta: -0.24, phi: 0.18, dist: 10.6, tx: -3.2, ty: -2.6, tz:  3.4 },
 ];
 const cam = {
-  cur:  { theta: VIEWS[0].theta, phi: VIEWS[0].phi, dist: 20.5, tx: 0, ty: 0.2, tz: 0 },
+  cur:  { theta: VIEWS[0].theta, phi: VIEWS[0].phi, dist: 25.5, tx: 0, ty: -0.2, tz: 0 },
   goal: { ...VIEWS[0] },
   drag: false, px: 0, py: 0, moved: 0
 };
@@ -995,12 +1006,12 @@ function animate() {
   lanternMat.opacity = lerp(lanternMat.opacity, ef.lanterns * 0.9, sm);
   sakMat.opacity = lerp(sakMat.opacity, ef.sakura * 0.85, sm);
 
-  // Subtle Winter Fox & Soaring Bird
+  // Subtle Winter Fox (stays 100% safely on the snow-rimmed plinth beside the corner tree!)
   if (actors.fox) {
     playFoxAction(state.playing ? 'Run' : 'Walk');
     foxAng += dt * (state.playing ? 0.58 : 0.22);
-    const tx = cornerTree.group.position.x, tz = cornerTree.group.position.z;
-    actors.fox.position.set(tx + Math.cos(foxAng) * 1.45, groundY + 0.12, tz + Math.sin(foxAng) * 1.45);
+    const tx = cornerTree.group.position.x + 0.35, tz = cornerTree.group.position.z - 0.15;
+    actors.fox.position.set(tx + Math.cos(foxAng) * 0.92, groundY + 0.06, tz + Math.sin(foxAng) * 0.92);
     actors.fox.rotation.y = -foxAng;
   }
   if (actors.stork) {
