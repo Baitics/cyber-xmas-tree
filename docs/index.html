@@ -686,7 +686,7 @@ scene.add(warmFill);
 const worldGroup = new THREE.Group();
 scene.add(worldGroup);
 
-// Seamless Shimmering Winter Lake / River Water (fades invisibly into sky horizon!)
+// Seamless Shimmering Winter Lake / River Water (silky organic ripples, fades invisibly into sky horizon!)
 const waterUniforms = { uTime: { value: 0 }, uCol: { value: new THREE.Color(0x0b1f36) }, uGlow: { value: new THREE.Color(0xffbd68) } };
 const waterMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: waterUniforms,
@@ -694,12 +694,14 @@ const waterMat = new THREE.ShaderMaterial({
   fragmentShader: `uniform float uTime; uniform vec3 uCol, uGlow; varying vec3 vWP;
     void main(){
       float dist = length(vWP.xz);
-      float w1 = sin(vWP.x * 0.65 + uTime * 1.1) * cos(vWP.z * 0.6 - uTime * 0.85);
-      float w2 = sin((vWP.x + vWP.z) * 1.35 - uTime * 1.5);
-      float rip = 0.5 + 0.5 * (w1 * 0.6 + w2 * 0.4);
-      float nearShore = exp(-max(0.0, dist - 28.0) * 0.075);
-      vec3 c = uCol * (0.74 + 0.34 * rip) + uGlow * nearShore * pow(rip, 4.0) * 0.62;
-      float alpha = smoothstep(105.0, 40.0, dist);
+      float w1 = sin(vWP.x * 0.28 + vWP.z * 0.19 + uTime * 0.75) * cos(vWP.z * 0.34 - vWP.x * 0.16 - uTime * 0.60);
+      float w2 = sin(vWP.x * 0.72 - vWP.z * 0.54 + uTime * 1.15) * 0.5;
+      float w3 = cos((vWP.x + vWP.z) * 1.15 - uTime * 0.9) * 0.35;
+      float rip = clamp(0.5 + 0.35 * w1 + 0.25 * w2 + 0.18 * w3, 0.0, 1.0);
+      float nearShore = exp(-max(0.0, dist - 27.0) * 0.09);
+      float glint = pow(rip, 5.0) * (0.22 + 0.34 * nearShore);
+      vec3 c = uCol * (0.68 + 0.28 * rip) + uGlow * glint;
+      float alpha = smoothstep(105.0, 42.0, dist);
       gl_FragColor = vec4(c, alpha);
     }`
 });
@@ -707,45 +709,45 @@ const winterLake = new THREE.Mesh(new THREE.CircleGeometry(135, 64), waterMat);
 winterLake.rotation.x = -Math.PI / 2; winterLake.position.y = -0.82;
 worldGroup.add(winterLake);
 
-// Organic Irregular Curved Peninsula Island (NOT a square!) with stone embankment cliff & sculpted snow plateau!
+// Organic Irregular Curved Peninsula Island (with a genuine South-West River Cove under the curved tram bridge!)
 const islandContour = [
-  [-28, -14], [-22, -24], [-8, -28], [10, -27], [25, -21], [32, -9],
-  [30, 7], [23, 20], [11, 27], [-5, 25], [-19, 23], [-30, 14], [-32, -1]
+  [-28, -14], [-22, -25], [-8, -28], [10, -27], [25, -21], [31, -8],
+  [30, 8], [23, 21], [10, 27], [-3, 25], [-12, 19], [-20, 14], [-29, 10], [-31, -2]
 ];
 const islandCurve = new THREE.CatmullRomCurve3(islandContour.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'catmullrom', 0.5);
-const islandPts2D = islandCurve.getSpacedPoints(72).map(p => new THREE.Vector2(p.x, -p.z));
+const islandPts2D = islandCurve.getSpacedPoints(80).map(p => new THREE.Vector2(p.x, -p.z));
 const islandShape = new THREE.Shape(islandPts2D);
 
-// Dark stone rocky cliff embankment beneath the snow peninsula
+// Dark stone rocky cliff embankment cleanly BELOW snowCap (Extrude depth 1.45 + bevel 0.25 => top at +1.70, so y=-1.75 puts top at -0.05!)
 const cliffGeo = new THREE.ExtrudeGeometry(islandShape, { depth: 1.45, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.4, bevelSegments: 2 });
 cliffGeo.rotateX(-Math.PI / 2);
-const cliffMesh = new THREE.Mesh(cliffGeo, new THREE.MeshStandardMaterial({ color: 0x2c3444, roughness: 0.85 }));
-cliffMesh.position.y = -1.45; cliffMesh.receiveShadow = true;
+const cliffMesh = new THREE.Mesh(cliffGeo, new THREE.MeshStandardMaterial({ color: 0x2a3345, roughness: 0.88 }));
+cliffMesh.position.y = -1.75; cliffMesh.receiveShadow = true;
 worldGroup.add(cliffMesh);
 
-// Sculpted snow cap top surface with soft organic snow texture
+// Sculpted moonlit winter snow cap top surface (unburied at y = 0.0!)
 const snowTex = (() => {
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-  const g = c.getContext('2d'); g.fillStyle = '#cfddf0'; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 2000; i++) {
-    g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.24)' : 'rgba(135,165,202,0.18)';
-    g.beginPath(); g.arc(rnd()*512, rnd()*512, 2 + rnd()*11, 0, Math.PI*2); g.fill();
+  const g = c.getContext('2d'); g.fillStyle = '#aebfd6'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 2400; i++) {
+    g.fillStyle = rnd() > 0.45 ? 'rgba(235,244,255,0.28)' : 'rgba(110,136,172,0.20)';
+    g.beginPath(); g.arc(rnd()*512, rnd()*512, 2 + rnd()*14, 0, Math.PI*2); g.fill();
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); return t;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); return t;
 })();
-const snowCapGeo = new THREE.ShapeGeometry(islandShape, 48);
+const snowCapGeo = new THREE.ShapeGeometry(islandShape, 56);
 snowCapGeo.rotateX(-Math.PI / 2);
-const snowCap = new THREE.Mesh(snowCapGeo, new THREE.MeshStandardMaterial({ map: snowTex, roughness: 0.84, metalness: 0.05 }));
+const snowCap = new THREE.Mesh(snowCapGeo, new THREE.MeshStandardMaterial({ map: snowTex, roughness: 0.88, metalness: 0.03 }));
 snowCap.position.y = 0.0; snowCap.receiveShadow = true;
 worldGroup.add(snowCap);
 
-// Gentle Raised Snow Terrace Hill on the North-East for the European Alpine Inn!
+// Gentle Raised Snow Terrace Hill on the North-East for the European Alpine Inn (cleanly inside the tram loop!)
 const hillMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(10.5, 13.5, 1.35, 24),
-  new THREE.MeshStandardMaterial({ map: snowTex, roughness: 0.84 })
+  new THREE.CylinderGeometry(7.2, 9.2, 1.15, 32),
+  new THREE.MeshStandardMaterial({ map: snowTex, roughness: 0.88, metalness: 0.03 })
 );
-hillMesh.position.set(16.5, 0.65, -13.5); hillMesh.receiveShadow = true;
+hillMesh.position.set(15.2, 0.55, -13.8); hillMesh.receiveShadow = true;
 worldGroup.add(hillMesh);
 
 // ==================== 7. ORGANIC WINDING ROAD + CONNECTED IRREGULAR TRAM LOOP! ====================
@@ -795,75 +797,110 @@ const roadCurve = new THREE.CatmullRomCurve3([
 ].map(([x, z]) => new THREE.Vector3(x, 0.05, z)), true, 'catmullrom', 0.45);
 worldGroup.add(buildRibbon(roadCurve, 4.4, 160, 0.05, roadMat));
 
-// Central Organic Cobblestone Christmas Plaza Circle (linking the Giant Hero Tree & Grand OLED Screen!)
+// Central Organic Cobblestone Christmas Plaza Circle (radial European stone paving linking Giant Hero Tree & OLED Screen!)
+const plazaTex = (() => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d'); g.fillStyle = '#2d3748'; g.fillRect(0, 0, 512, 512);
+  g.translate(256, 256);
+  for (let r = 24; r < 252; r += 16) {
+    const cnt = Math.max(12, Math.floor(r * 0.42));
+    for (let k = 0; k < cnt; k++) {
+      const a = (k / cnt) * Math.PI * 2 + (r % 32 ? 0.08 : 0);
+      g.save(); g.rotate(a);
+      g.fillStyle = (k + r) % 3 === 0 ? '#475569' : (k + r) % 2 === 0 ? '#3b475c' : '#334155';
+      g.fillRect(r - 6, -5, 12, 10);
+      g.restore();
+    }
+  }
+  g.strokeStyle = 'rgba(230,190,104,0.68)'; g.lineWidth = 6;
+  g.beginPath(); g.arc(0, 0, 244, 0, Math.PI * 2); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
 const plazaMesh = new THREE.Mesh(
-  new THREE.CircleGeometry(10.5, 40),
-  new THREE.MeshStandardMaterial({ color: 0x2a3345, roughness: 0.42, metalness: 0.18 })
+  new THREE.CircleGeometry(10.8, 48),
+  new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.56, metalness: 0.14 })
 );
-plazaMesh.rotation.x = -Math.PI / 2; plazaMesh.position.set(0, 0.035, 1.5); plazaMesh.receiveShadow = true;
+plazaMesh.rotation.x = -Math.PI / 2; plazaMesh.position.set(0.8, 0.038, 1.0); plazaMesh.receiveShadow = true;
 worldGroup.add(plazaMesh);
 
 // CONNECTED IRREGULAR CLOSED-LOOP TRAMWAY!
-// Flows directly out of LittlestTokyo's streetcar corner (-16, -13), winds across a south-west waterfront bridge over the lake,
-// loops around the European Townhouses & Holiday Market, threads straight through the Medieval Stone Archway (23, -3),
+// Flows directly out of LittlestTokyo's streetcar corner (-17.5, -13), curves along the West cove,
+// spans right over the South-West winter lake cove on a CURVED wooden railway trestle,
+// sweeps past the European Townhouses & Holiday Market, threads straight through the Medieval Stone Archway,
 // hugs the Alpine Inn hillside, and glides seamlessly back into LittlestTokyo Station!
 const tramCurve = new THREE.CatmullRomCurve3([
   [-17.5, -13.0], // Exiting LittlestTokyo Streetcar Corner!
   [-26.5,  -6.5], // West Cove Curve
-  [-27.5,   9.5], // Waterfront Promenade
-  [-17.0,  22.5], // Crossing South-West Arched Timber Bridge over the winter lake!
-  [  2.0,  26.5], // Southern Lake Curve
+  [-27.2,   8.5], // Waterfront Promenade
+  [-18.0,  21.5], // Crossing South-West Curved Timber Bridge OVER Open Lake Water!
+  [  2.0,  26.0], // Southern Lake Curve
   [ 21.5,  19.0], // Passing European Townhouses
   [ 27.5,   4.5], // Approaching Medieval Stone Archway!
-  [ 25.5,  -7.0], // Threading straight through Stone Archway!
+  [ 25.5,  -7.5], // Threading straight through Stone Archway!
   [ 15.0, -22.5], // Sweeping behind Alpine Inn Hill
   [ -4.0, -25.0], // Northern Shoreline Curve returning to LittlestTokyo!
 ].map(([x, z]) => new THREE.Vector3(x, 0.10, z)), true, 'catmullrom', 0.45);
 
-// Twin Steel Rails + 200 Wooden Sleepers + Overhead Catenary Poles along the Irregular Loop!
+// Dark Stone Ballast Bed + Twin Steel Rails + 220 Wooden Sleepers + Overhead Catenary Poles along the Irregular Loop!
 {
-  const N = 200, up = new THREE.Vector3(0,1,0), sV = new THREE.Vector3(), tV = new THREE.Vector3();
+  const ballastMat = new THREE.MeshStandardMaterial({ color: 0x262e3d, roughness: 0.92 });
+  worldGroup.add(buildRibbon(tramCurve, 2.25, 180, 0.048, ballastMat));
+  const N = 220, up = new THREE.Vector3(0,1,0), sV = new THREE.Vector3(), tV = new THREE.Vector3();
   const qR = new THREE.Quaternion(), s1 = new THREE.Vector3(1,1,1), m = new THREE.Matrix4();
-  const slInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.75, 0.12, 0.30), new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.88 }), N);
-  const ironM = new THREE.MeshStandardMaterial({ color: 0x202736, metalness: 0.72, roughness: 0.45 });
+  const slInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.85, 0.11, 0.30), new THREE.MeshStandardMaterial({ color: 0x4a3425, roughness: 0.86 }), N);
+  const ironM = new THREE.MeshStandardMaterial({ color: 0x222a3a, metalness: 0.72, roughness: 0.45 });
   const rL = [], rR = [], wirePts = [];
   for (let i = 0; i < N; i++) {
     const u = i / N, p = tramCurve.getPointAt(u);
     tramCurve.getTangentAt(u, tV).normalize(); sV.crossVectors(up, tV).normalize();
     qR.setFromUnitVectors(new THREE.Vector3(0,0,1), tV);
-    m.compose(new THREE.Vector3(p.x, 0.08, p.z), qR, s1); slInst.setMatrixAt(i, m);
-    rL.push(new THREE.Vector3(p.x + sV.x*0.54, 0.16, p.z + sV.z*0.54));
-    rR.push(new THREE.Vector3(p.x - sV.x*0.54, 0.16, p.z - sV.z*0.54));
+    m.compose(new THREE.Vector3(p.x, 0.085, p.z), qR, s1); slInst.setMatrixAt(i, m);
+    rL.push(new THREE.Vector3(p.x + sV.x*0.56, 0.17, p.z + sV.z*0.56));
+    rR.push(new THREE.Vector3(p.x - sV.x*0.56, 0.17, p.z - sV.z*0.56));
     wirePts.push(new THREE.Vector3(p.x, 3.65, p.z));
-    if (i % 15 === 0) {
+    if (i % 16 === 0) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 4.0, 6), ironM);
       pole.position.set(p.x - sV.x*1.55, 2.0, p.z - sV.z*1.55); worldGroup.add(pole);
     }
   }
   slInst.instanceMatrix.needsUpdate = true; worldGroup.add(slInst);
-  const railM = new THREE.MeshStandardMaterial({ color: 0xaab8cc, metalness: 0.88, roughness: 0.28 });
+  const railM = new THREE.MeshStandardMaterial({ color: 0xc2d0e2, metalness: 0.88, roughness: 0.24 });
   worldGroup.add(
-    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rL, true), 200, 0.048, 5, true), railM),
-    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rR, true), 200, 0.048, 5, true), railM),
-    new THREE.Line(new THREE.BufferGeometry().setFromPoints([...wirePts, wirePts[0]]), new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 }))
+    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rL, true), 220, 0.065, 6, true), railM),
+    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rR, true), 220, 0.065, 6, true), railM),
+    new THREE.Line(new THREE.BufferGeometry().setFromPoints([...wirePts, wirePts[0]]), new THREE.LineBasicMaterial({ color: 0x7c8ea8, transparent: true, opacity: 0.42 }))
   );
 }
 
-// Arched Wooden Railway Bridge over the South-West Lake Cove!
+// CURVED Timber Railway Trestle Bridge 100% Mathematically Welded Along the South-West Lake Cove Segment (u = 0.23..0.38)!
 {
-  const br = new THREE.Group();
-  const woodM = new THREE.MeshStandardMaterial({ color: 0x5c3c28, roughness: 0.7 });
-  const pBridge = tramCurve.getPointAt(0.32), tBridge = tramCurve.getTangentAt(0.32).normalize();
-  br.position.set(pBridge.x, -0.15, pBridge.z);
-  br.lookAt(pBridge.x + tBridge.x, -0.15, pBridge.z + tBridge.z);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.35, 11.5), woodM); br.add(deck);
-  for (const sx of [-1.55, 1.55]) {
-    const r = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.9, 11.5), woodM); r.position.set(sx, 0.55, 0); br.add(r);
-    for (const sz of [-4.2, 0, 4.2]) {
-      const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.8, 8), woodM); pier.position.set(sx*0.8, -0.8, sz); br.add(pier);
+  const woodM = new THREE.MeshStandardMaterial({ color: 0x624029, roughness: 0.72 });
+  const up = new THREE.Vector3(0,1,0), tV = new THREE.Vector3(), sV = new THREE.Vector3();
+  const qR = new THREE.Quaternion();
+  const railPtsL = [], railPtsR = [];
+  const BSTEPS = 24;
+  for (let i = 0; i <= BSTEPS; i++) {
+    const u = lerp(0.23, 0.38, i / BSTEPS);
+    const p = tramCurve.getPointAt(u);
+    tramCurve.getTangentAt(u, tV).normalize(); sV.crossVectors(up, tV).normalize();
+    qR.setFromUnitVectors(new THREE.Vector3(0,0,1), tV);
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.24, 1.15), woodM);
+    plank.position.set(p.x, -0.02, p.z); plank.quaternion.copy(qR); plank.receiveShadow = true; worldGroup.add(plank);
+    railPtsL.push(new THREE.Vector3(p.x + sV.x*1.52, 0.82, p.z + sV.z*1.52));
+    railPtsR.push(new THREE.Vector3(p.x - sV.x*1.52, 0.82, p.z - sV.z*1.52));
+    if (i % 4 === 0) {
+      for (const sd of [-1, 1]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.96, 0.14), woodM);
+        post.position.set(p.x + sV.x*1.52*sd, 0.42, p.z + sV.z*1.52*sd); worldGroup.add(post);
+        const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.5, 8), woodM);
+        pier.position.set(p.x + sV.x*1.2*sd, -0.78, p.z + sV.z*1.2*sd); worldGroup.add(pier);
+      }
     }
   }
-  worldGroup.add(br);
+  worldGroup.add(
+    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPtsL), 32, 0.08, 6, false), woodM),
+    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPtsR), 32, 0.08, 6, false), woodM)
+  );
 }
 
 // 2-Car Articulated Vintage Green & Cream Anime Winter Tram!
@@ -993,7 +1030,7 @@ const sCtx = screenCan.getContext('2d');
 const screenTex = new THREE.CanvasTexture(screenCan); screenTex.colorSpace = THREE.SRGBColorSpace;
 const screenUniforms = { tMedia: { value: screenTex }, uTime: { value: 0 }, uAccent: { value: new THREE.Color(EFFECTS[0].accent) } };
 const screenMat = new THREE.ShaderMaterial({
-  uniforms: screenUniforms, side: THREE.DoubleSide,
+  uniforms: screenUniforms, side: THREE.FrontSide,
   vertexShader: `varying vec2 vUv; varying vec3 vWN, vWP;
     void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; vWN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*wp; }`,
   fragmentShader: `uniform sampler2D tMedia; uniform float uTime; uniform vec3 uAccent; varying vec2 vUv; varying vec3 vWN, vWP;
@@ -1009,17 +1046,20 @@ const screenMat = new THREE.ShaderMaterial({
     }`
 });
 const screenPavilion = new THREE.Group();
-screenPavilion.position.set(7.6, 0.04, -4.6);
-screenPavilion.rotation.y = -0.52;
+screenPavilion.position.set(8.2, 0.04, -4.4);
+screenPavilion.rotation.y = -0.56;
 {
   const darkM = new THREE.MeshStandardMaterial({ color: 0x151c2a, roughness: 0.35, metalness: 0.58 });
+  const backM = new THREE.MeshStandardMaterial({ color: 0x111722, roughness: 0.38, metalness: 0.65, side: THREE.BackSide });
   const brassM = new THREE.MeshStandardMaterial({ color: 0xe6be68, roughness: 0.22, metalness: 0.88 });
   const base = new THREE.Mesh(new THREE.BoxGeometry(9.2, 2.6, 3.2), darkM); base.position.y = 1.3; base.castShadow = true; screenPavilion.add(base);
   const winGlow = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.6, 3.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.08, 0.58) }));
   winGlow.position.y = 1.1; screenPavilion.add(winGlow);
-  // Curved Las Vegas OLED Media Screen prominently facing the Grand Square & Viewer!
+  // Curved Las Vegas OLED Media Screen prominently facing the Grand Square + Opaque Obsidian Backplate (no backwards text from behind!)
   const scr = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.5, 4.4, 32, 1, true, -0.54, 1.08), screenMat);
   scr.position.set(0, 5.0, -6.7); scr.userData = { kind: 'oledScreen' }; clickableObjects.push(scr); screenPavilion.add(scr);
+  const scrBack = new THREE.Mesh(new THREE.CylinderGeometry(8.44, 8.44, 4.46, 32, 1, true, -0.55, 1.10), backM);
+  scrBack.position.set(0, 5.0, -6.7); screenPavilion.add(scrBack);
   const bTop = new THREE.Mesh(new THREE.TorusGeometry(8.56, 0.14, 8, 32, 1.08), brassM);
   bTop.rotation.x = Math.PI/2; bTop.rotation.z = Math.PI/2 - 0.54; bTop.position.set(0, 7.22, -6.7);
   const bBot = bTop.clone(); bBot.position.y = 2.78;
@@ -1044,25 +1084,57 @@ const ldFill = document.getElementById('ldFill');
 const BAB = 'https://cdn.jsdelivr.net/gh/BabylonJS/Assets@master/meshes/';
 const THR = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/';
 
-function groundAndPlace(obj, targetSize, x, y, z, rotY = 0, warmWindows = false) {
-  const box = new THREE.Box3().setFromObject(obj);
+// Helper: Compute tight bounding box strictly from VISIBLE Mesh geometry (ignores empty cameras/lights/stripped ground slabs!)
+function visibleMeshBox(root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3(), b = new THREE.Box3();
+  root.traverse(o => {
+    if (!o.isMesh || !o.visible) return;
+    b.setFromObject(o);
+    if (!b.isEmpty()) box.union(b);
+  });
+  return box;
+}
+
+// Helper: Strip oversized flat snow/ground/terrain slabs bundled inside third-party diorama GLBs!
+function stripBundledGround(root) {
+  root.updateMatrixWorld(true);
+  const fullBox = visibleMeshBox(root), fullSz = fullBox.getSize(new THREE.Vector3());
+  const maxSpan = Math.max(fullSz.x, fullSz.z, 0.001);
+  const b = new THREE.Box3(), sz = new THREE.Vector3();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    b.setFromObject(o); b.getSize(sz);
+    const nm = (o.name + ' ' + (o.material?.name || '')).toLowerCase();
+    const isFlatSlab = Math.max(sz.x, sz.z) > maxSpan * 0.55 && sz.y < Math.max(sz.x, sz.z) * 0.16;
+    const isGroundName = /ground|snow_?plane|floor|terrain|plane|disc|base_?snow|circle|landscape/.test(nm) && sz.y < Math.max(sz.x, sz.z) * 0.25;
+    if (isFlatSlab || isGroundName) o.visible = false;
+  });
+}
+
+function groundAndPlace(obj, targetSize, x, y, z, rotY = 0, opts = {}) {
+  const { warmWindows = false, scaleByHeight = false, colorMult = null } = typeof opts === 'boolean' ? { warmWindows: opts } : opts;
+  const box = visibleMeshBox(obj);
   const sz = box.getSize(new THREE.Vector3());
   const ctr = box.getCenter(new THREE.Vector3());
-  const sc = targetSize / Math.max(sz.x, sz.z, 0.001);
+  const denom = scaleByHeight ? Math.max(sz.y, 0.001) : Math.max(sz.x, sz.z, 0.001);
+  const sc = targetSize / denom;
   obj.scale.setScalar(sc);
   obj.position.set(-ctr.x * sc, -box.min.y * sc, -ctr.z * sc);
   const wrap = new THREE.Group();
   wrap.add(obj);
   wrap.position.set(x, y, z);
   wrap.rotation.y = rotY;
+  wrap.userData.actualSize = sz.clone().multiplyScalar(sc);
   obj.traverse(o => {
-    if (!o.isMesh || !o.material) return;
+    if (!o.isMesh || !o.visible || !o.material) return;
     o.castShadow = true; o.receiveShadow = true;
     const m = o.material.clone();
+    if (colorMult && m.color) m.color.multiply(new THREE.Color(colorMult));
     m.userData.baseColor = m.color ? m.color.clone() : new THREE.Color(1,1,1);
     const nm = (m.name || o.name || '').toLowerCase();
-    if (warmWindows && (nm.includes('window') || nm.includes('glass') || nm.includes('light') || nm.includes('lamp'))) {
-      m.emissive = new THREE.Color(0xffbe63); m.emissiveIntensity = 1.5;
+    if (warmWindows && (nm.includes('window') || nm.includes('glass'))) {
+      m.emissive = new THREE.Color(0xffbe63); m.emissiveIntensity = 1.45;
     }
     o.material = m;
     tintMats.push(m);
@@ -1071,62 +1143,77 @@ function groundAndPlace(obj, targetSize, x, y, z, rotY = 0, warmWindows = false)
   return wrap;
 }
 
+// Pre-sample tram & road points so trees NEVER block the tram or road!
+const clearSamplesTram = tramCurve.getSpacedPoints(120);
+const clearSamplesRoad = roadCurve.getSpacedPoints(90);
+function isClearOfTracks(x, z, minTram = 3.8, minRoad = 3.0) {
+  for (const p of clearSamplesTram) if (Math.hypot(p.x - x, p.z - z) < minTram) return false;
+  for (const p of clearSamplesRoad) if (Math.hypot(p.x - x, p.z - z) < minRoad) return false;
+  return true;
+}
+
 const LOAD_LIST = [
   // 1. ONLY ONE LittlestTokyo (Japanese Old-Town Streetcar Quarter — North-West Waterfront!)
   { key:'tokyo', url: THR + 'LittlestTokyo.glb', onLoad: g => {
-    const w = groundAndPlace(g.scene, 14.5, -14.2, 0.02, -13.5, 0.42, false);
+    groundAndPlace(g.scene, 14.5, -14.2, 0.02, -13.5, 0.42, { warmWindows: false });
     if (g.animations.length) { const mx = new THREE.AnimationMixer(g.scene); mx.clipAction(g.animations[0]).play(); mixers.push(mx); }
     const l = new THREE.PointLight(0xffbd66, 22, 18, 1.5); l.position.set(-13, 3.8, -11); worldGroup.add(l);
   }},
   // 2. European Stone-and-Timber Alpine Tavern / Inn (on the North-East Raised Terrace Hill!)
   { key:'inn', url: BAB + 'villagePack/inn/inn.glb', onLoad: g => {
-    groundAndPlace(g.scene, 11.5, 16.5, 1.32, -13.5, -0.58, true);
-    const l = new THREE.PointLight(0xffb45c, 22, 20, 1.5); l.position.set(14.5, 4.5, -10.5); worldGroup.add(l);
+    groundAndPlace(g.scene, 10.6, 15.2, 1.12, -13.8, -0.58, { warmWindows: true });
+    const l = new THREE.PointLight(0xffb45c, 22, 20, 1.5); l.position.set(14.0, 4.4, -10.8); worldGroup.add(l);
   }},
-  // 3. Official Christmas Holiday Village Diorama (East Festive Market Corner!)
+  // 3. Official Christmas Holiday Village Festive Archway & Bell (East Festive Market Entrance!)
   { key:'holiday', url: BAB + 'holiday2021.glb', onLoad: g => {
-    groundAndPlace(g.scene, 9.8, 17.8, 0.02, 7.2, -0.82, true);
-    const l = new THREE.PointLight(0xffcb72, 18, 16, 1.5); l.position.set(16.5, 3.5, 7.2); worldGroup.add(l);
+    groundAndPlace(g.scene, 10.8, 15.6, 0.02, 7.6, -0.82, { warmWindows: true });
+    const l = new THREE.PointLight(0xffcb72, 20, 18, 1.5); l.position.set(15.2, 3.8, 7.6); worldGroup.add(l);
   }},
-  // 4. European Painted Townhouses (South Curved Boulevard!)
+  // 4. European Painted Townhouses (Stripped of bundled ground & scaled to full neighborhood height on South Boulevard!)
   { key:'houses', url: BAB + 'both_houses_scene.glb', onLoad: g => {
-    groundAndPlace(g.scene, 11.2, 5.2, 0.02, 18.2, 2.85, true);
-    const l = new THREE.PointLight(0xffbe68, 18, 16, 1.5); l.position.set(5.2, 3.5, 16.5); worldGroup.add(l);
+    stripBundledGround(g.scene);
+    groundAndPlace(g.scene, 13.8, 3.5, 0.02, 19.6, 2.95, { warmWindows: true });
+    const l = new THREE.PointLight(0xffbe68, 20, 18, 1.5); l.position.set(3.5, 3.6, 17.5); worldGroup.add(l);
   }},
   // 5. Riverside Timber Waterwheel Sawmill (West Cove!)
   { key:'sawmill', url: BAB + 'villagePack/sawMill/sawMill.glb', onLoad: g => {
-    groundAndPlace(g.scene, 9.2, -19.8, 0.02, 4.5, 1.25, true);
+    groundAndPlace(g.scene, 9.2, -19.8, 0.02, 4.2, 1.25, { warmWindows: true });
   }},
   // 6. Cozy European Timber Cottages (South-West & North Lanes!)
   { key:'cottage', url: BAB + 'villagePack/cottage/cottage.glb', onLoad: g => {
     const c2 = g.scene.clone();
-    groundAndPlace(g.scene, 7.2, -13.2, 0.02, 15.8, 2.35, true);
-    groundAndPlace(c2,      6.6,  -2.0, 0.02, -19.5, 0.25, true);
+    groundAndPlace(g.scene, 7.6, -12.6, 0.02, 13.5, 2.25, { warmWindows: true });
+    groundAndPlace(c2,      6.8,  -1.8, 0.02, -19.6, 0.25, { warmWindows: true });
   }},
-  // 7. Ancient Medieval Stone Archway (The Winding Tram Threads STRAIGHT Through It!)
+  // 7. Ancient Medieval Stone Archway — Dynamically oriented so the Winding Tram passes STRAIGHT THROUGH its opening!
   { key:'arch', url: BAB + 'villagePack/wallArch/wallArch.glb', onLoad: g => {
-    const pA = tramCurve.getPointAt(0.74), tA = tramCurve.getTangentAt(0.74).normalize();
-    const rot = Math.atan2(tA.x, tA.z);
-    groundAndPlace(g.scene, 7.4, pA.x, 0.0, pA.z, rot, false);
+    const pA = tramCurve.getPointAt(0.71), tA = tramCurve.getTangentAt(0.71).normalize();
+    const rawSz = visibleMeshBox(g.scene).getSize(new THREE.Vector3());
+    // Arch wall spans its WIDER horizontal axis, so the through-passage is along its THINNER horizontal axis!
+    const baseRot = Math.atan2(tA.x, tA.z);
+    const rot = rawSz.z > rawSz.x ? baseRot + Math.PI / 2 : baseRot;
+    groundAndPlace(g.scene, 8.6, pA.x, 0.0, pA.z, rot, { warmWindows: false });
   }},
-  // 8. Stone Village Wishing Well (beside the Inn Courtyard)
+  // 8. Stone Village Wishing Well (beside the Central Square)
   { key:'well', url: BAB + 'villagePack/waterwell/waterwell.glb', onLoad: g => {
-    groundAndPlace(g.scene, 2.8, 8.2, 0.02, 8.8, 0.4, false);
+    groundAndPlace(g.scene, 2.8, 7.2, 0.03, 8.2, 0.4, { warmWindows: false });
   }},
-  // 9. Textured Village Trees scattered naturally around hills & shorelines!
+  // 9. Winter-Frosted Village Trees placed strictly CLEAR of both Tramway & Boulevard!
   { key:'tree2', url: BAB + 'villagePack/tree2/tree2.glb', onLoad: g => {
-    [[-24,-16,5.2],[-10,-23,4.8],[6,-23,5.4],[25,-15,5.0],[26,12,4.6],[-22,16,5.0],[-6,22,4.4],[13,22,4.8],[-26,-1,4.6]].forEach(([x,z,sz]) => {
-      groundAndPlace(g.scene.clone(), sz, x, 0.02, z, rnd()*6.28, false);
+    [[-22,-18,5.0],[-10,-21,4.8],[5,-21,5.2],[23,-17,4.8],[23,12,4.6],[-19,11,4.4],[-7,19,4.2],[12,21,4.6],[-23,-2,4.4],[11,-8,4.2]].forEach(([x,z,sz]) => {
+      if (isClearOfTracks(x, z, 3.6, 2.8)) {
+        groundAndPlace(g.scene.clone(), sz, x, 0.02, z, rnd()*6.28, { colorMult: 0x457360 });
+      }
     });
   }},
   // 10. Photorealistic Red Ferrari cruising smoothly along the Winding Town Boulevard!
   { key:'ferrari', url: THR + 'ferrari.glb', onLoad: g => {
     const f = g.scene;
-    const box = new THREE.Box3().setFromObject(f), sz = box.getSize(new THREE.Vector3());
-    const sc = 3.2 / Math.max(sz.x, sz.z, 0.01);
+    const box = visibleMeshBox(f), sz = box.getSize(new THREE.Vector3());
+    const sc = 3.5 / Math.max(sz.x, sz.z, 0.01);
     f.scale.setScalar(sc); f.position.y = -box.min.y * sc;
     const wrap = new THREE.Group(); wrap.add(f);
-    const hl = new THREE.PointLight(0xfff0c8, 10, 11, 1.6); hl.position.set(0, 0.9, -2.0); wrap.add(hl);
+    const hl = new THREE.PointLight(0xfff0c8, 12, 12, 1.6); hl.position.set(0, 0.9, -2.0); wrap.add(hl);
     worldGroup.add(wrap); actors.ferrari = wrap;
   }},
   // 11. 3 DISTINCT Textured Vintage Streetlamps -> Placed along avenues with 4 WILDLY DIFFERENT CLICK EFFECTS!
@@ -1152,39 +1239,42 @@ const LOAD_LIST = [
 
 // 12 Streetlamp Coordinates & 4 DRAMATICALLY DIFFERENT MAGIC EFFECTS!
 const LAMP_SPECS = [
-  // Group 0 (lightPost1): Warm Gold Sparkler Fountain & Cyber/Aurora
+  // Group 0 (lightPost1)
   { x: -7.5, z:  8.5, type: 0, label:'🔥 暖金星火灯', col: 0xffbd52 },
   { x:  8.0, z:  4.2, type: 1, label:'❄️ 极冰暴雪灯', col: 0x52e5ff },
   { x: -8.5, z: -4.5, type: 2, label:'🌸 樱雪花瓣灯', col: 0xff78c8 },
   { x:  2.0, z: 12.2, type: 3, label:'⚡ 赛博极光灯', col: 0xb666ff },
   // Group 1 (lightPost2)
-  { x:-16.5, z:  9.5, type: 1, label:'❄️ 极冰暴雪灯', col: 0x52e5ff },
-  { x: 14.5, z:  0.5, type: 2, label:'🌸 樱雪花瓣灯', col: 0xff78c8 },
+  { x:-16.2, z:  9.2, type: 1, label:'❄️ 极冰暴雪灯', col: 0x52e5ff },
+  { x: 13.8, z:  0.8, type: 2, label:'🌸 樱雪花瓣灯', col: 0xff78c8 },
   { x: -3.5, z:-12.5, type: 3, label:'⚡ 赛博极光灯', col: 0xb666ff },
-  { x: 14.2, z: 13.5, type: 0, label:'🔥 暖金星火灯', col: 0xffbd52 },
+  { x: 13.8, z: 13.2, type: 0, label:'🔥 暖金星火灯', col: 0xffbd52 },
   // Group 2 (lightPost3)
-  { x:-17.5, z: -2.0, type: 0, label:'🔥 暖金星火灯', col: 0xffbd52 },
+  { x:-17.2, z: -2.0, type: 0, label:'🔥 暖金星火灯', col: 0xffbd52 },
   { x:  8.5, z:-12.5, type: 1, label:'❄️ 极冰暴雪灯', col: 0x52e5ff },
-  { x: -9.5, z: 16.5, type: 2, label:'🌸 樱雪花瓣灯', col: 0xff78c8 },
-  { x: 20.5, z:  7.8, type: 3, label:'⚡ 赛博极光灯', col: 0xb666ff },
+  { x: -8.5, z: 16.0, type: 2, label:'🌸 樱雪花瓣灯', col: 0xff78c8 },
+  { x: 19.2, z: 11.2, type: 3, label:'⚡ 赛博极光灯', col: 0xb666ff },
 ];
 
 function registerStreetLamps(protoScene, groupIdx) {
   const slice = LAMP_SPECS.slice(groupIdx * 4, groupIdx * 4 + 4);
   slice.forEach((sp, localIdx) => {
     const idx = groupIdx * 4 + localIdx;
-    const wrap = groundAndPlace(protoScene.clone(), 1.65, sp.x, 0.04, sp.z, rnd() * 6.28, true);
+    // Scale streetlamp cleanly by HEIGHT (3.9 units), keep rich dark bronze/wood post (no over-bright pole emissive!)
+    const wrap = groundAndPlace(protoScene.clone(), 3.9, sp.x, 0.04, sp.z, rnd() * 6.28, { scaleByHeight: true, colorMult: 0x5a5048 });
+    const postH = wrap.userData.actualSize ? wrap.userData.actualSize.y : 3.9;
+    // Place the glowing magic lantern orb snugly INSIDE the actual hanging lantern head (~76% of post height)!
+    const orbY = postH * 0.76;
     const orbCol = new THREE.Color(sp.col).multiplyScalar(1.85);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshBasicMaterial({ color: orbCol }));
-    orb.position.set(0, 3.6, 0);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshBasicMaterial({ color: orbCol }));
+    orb.position.set(0, orbY, 0);
     orb.userData = { kind: 'lamp', lampIdx: idx };
     wrap.add(orb);
-    // Invisible larger click hitbox so clicking lamps is effortless!
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 4.2, 8), new THREE.MeshBasicMaterial({ visible: false }));
-    hit.position.set(0, 2.1, 0); hit.userData = { kind: 'lamp', lampIdx: idx };
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, postH + 0.4, 8), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.set(0, postH * 0.5, 0); hit.userData = { kind: 'lamp', lampIdx: idx };
     wrap.add(hit); clickableObjects.push(hit, orb);
 
-    const pl = new THREE.PointLight(sp.col, 10, 13, 1.6); pl.position.set(0, 3.4, 0); wrap.add(pl);
+    const pl = new THREE.PointLight(sp.col, 11, 14, 1.6); pl.position.set(0, orbY, 0); wrap.add(pl);
     streetLamps[idx] = { wrap, orb, pl, sp, boost: 0, beam: null };
   });
 }
@@ -1300,9 +1390,9 @@ for (let i=0;i<24;i++){
 
 // ==================== 13. CAMERA PRESETS & CLICK RAYCASTING ====================
 const VIEWS = [
-  { name:'全镇',   theta:  0.48, phi: 0.38, dist: 62, tx:  0.0, ty: 4.5, tz:  0.0 },
-  { name:'主树',   theta:  0.18, phi: 0.18, dist: 24, tx: -0.5, ty: 8.2, tz:  1.5 },
-  { name:'巨幕',   theta: -0.46, phi: 0.14, dist: 20, tx:  7.0, ty: 4.8, tz: -4.2 },
+  { name:'全镇',   theta:  0.42, phi: 0.36, dist: 62, tx:  0.0, ty: 4.5, tz:  0.0 },
+  { name:'主树',   theta:  0.16, phi: 0.16, dist: 32, tx: -0.5, ty: 9.0, tz:  1.5 },
+  { name:'巨幕',   theta: -0.62, phi: 0.12, dist: 19, tx:  8.6, ty: 4.8, tz: -4.2 },
   { name:'街角',   theta:  0.65, phi: 0.20, dist: 26, tx:-12.0, ty: 4.2, tz:-11.0 },
   { name:'追电车', theta:  0.50, phi: 0.24, dist: 16, tx:  0.0, ty: 2.2, tz:  0.0, chaseTram: true },
 ];
