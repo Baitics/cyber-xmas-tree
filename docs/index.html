@@ -684,18 +684,19 @@ scene.add(worldGroup);
 const GROUND_W = 58, GROUND_D = 54;
 const waterUniforms = { uTime: { value: 0 }, uCol: { value: new THREE.Color(0x0b1f36) }, uGlow: { value: new THREE.Color(0xffbd68) } };
 const waterMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
   uniforms: waterUniforms,
   vertexShader: 'varying vec3 vWP; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }',
   fragmentShader: `uniform float uTime; uniform vec3 uCol, uGlow; varying vec3 vWP;
     void main(){
+      float dist = length(vWP.xz);
       float w1 = sin(vWP.x * 0.7 + uTime * 1.1) * cos(vWP.z * 0.65 - uTime * 0.85);
       float w2 = sin((vWP.x + vWP.z) * 1.4 - uTime * 1.6);
       float rip = 0.5 + 0.5 * (w1 * 0.6 + w2 * 0.4);
-      // Warm amber canal shimmer near the town embankment!
-      float nearTown = exp(-max(0.0, length(vWP.xz) - 24.0) * 0.075);
-      vec3 c = uCol * (0.72 + 0.35 * rip) + uGlow * nearTown * pow(rip, 4.0) * 0.58;
-      float farFade = smoothstep(110.0, 42.0, length(vWP.xz));
-      gl_FragColor = vec4(mix(uCol * 0.35, c, farFade), 1.0);
+      float nearTown = exp(-max(0.0, dist - 26.0) * 0.08);
+      vec3 c = uCol * (0.76 + 0.32 * rip) + uGlow * nearTown * pow(rip, 4.0) * 0.62;
+      float alpha = smoothstep(95.0, 38.0, dist);
+      gl_FragColor = vec4(c, alpha);
     }`
 });
 const canalSea = new THREE.Mesh(new THREE.CircleGeometry(130, 64), waterMat);
@@ -959,10 +960,10 @@ gltfLoader.load(
     // Each quarter is rotated to show a DIFFERENT hand-painted facade toward the central boulevard,
     // and duplicate giant rooftop Maneki-neko cats are cleanly hidden on quarters 2-4!
     const quarters = [
-      { x: -12.6, z: -12.2, rot:  0.00, sc: 0.0255, tint: 0xffffff, keepCat: true,  phase: 0.0 }, // NW Hero Quarter (Iconic Maneki-neko!)
-      { x:  12.6, z: -12.2, rot: -Math.PI/2, sc: 0.0242, tint: 0xf4e4d6, keepCat: false, phase: 3.2 }, // NE Boulevard Quarter (Fox St. & awnings!)
-      { x: -12.6, z:  12.0, rot:  Math.PI/2, sc: 0.0235, tint: 0xe2ecfa, keepCat: false, phase: 6.4 }, // SW Canal Quarter (Red-tiled alley & Sushi!)
-      { x:  12.6, z:  12.0, rot:  Math.PI,   sc: 0.0246, tint: 0xf0e8f4, keepCat: false, phase: 9.6 }, // SE Waterfront Quarter (Brick corner & shutters!)
+      { x: -13.0, z: -12.4, rot:  0.00, sc: 0.0330, tint: 0xffffff, keepCat: true,  phase: 0.0 },
+      { x:  13.0, z: -12.4, rot: -Math.PI/2, sc: 0.0315, tint: 0xf4e4d6, keepCat: false, phase: 3.2 },
+      { x: -13.0, z:  12.4, rot:  Math.PI/2, sc: 0.0305, tint: 0xe2ecfa, keepCat: false, phase: 6.4 },
+      { x:  13.0, z:  12.4, rot:  Math.PI,   sc: 0.0320, tint: 0xf0e8f4, keepCat: false, phase: 9.6 },
     ];
 
     quarters.forEach((q, qi) => {
@@ -976,17 +977,14 @@ gltfLoader.load(
       wrap.position.set(q.x, -0.02, q.z);
       wrap.rotation.y = q.rot;
 
-      // Clone materials so each quarter has cohesive twilight grading + hide duplicate rooftop cat on non-hero quarters!
+      // Clone materials so each quarter has cohesive twilight grading (keep 100% of hand-painted buildings intact!)
       const qTint = new THREE.Color(q.tint);
       clone.traverse(o => {
         if (!o.isMesh) return;
-        // On quarters 2-4, gently hide the iconic giant rooftop Maneki-neko cat (highest Y landmark mesh) so only 1 exists!
+        // Only hide tiny exact-named cat mesh if present (never hide combined building meshes!)
         if (!q.keepCat) {
           const nm = (o.name || '').toLowerCase();
-          if (nm.includes('cat') || nm.includes('neko') || nm.includes('maneki')) { o.visible = false; return; }
-          o.geometry.computeBoundingBox();
-          const b = o.geometry.boundingBox;
-          if (b && b.max.y > 260) { o.visible = false; return; }
+          if (nm.includes('neko') || nm.includes('maneki')) { o.visible = false; return; }
         }
         o.castShadow = true; o.receiveShadow = true;
         if (o.material) {
