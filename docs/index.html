@@ -1192,8 +1192,8 @@ const LOAD_LIST = [
     const rawSz = visibleMeshBox(g.scene).getSize(new THREE.Vector3());
     const baseRot = Math.atan2(tA.x, tA.z);
     const rot = rawSz.z > rawSz.x ? baseRot + Math.PI / 2 : baseRot;
-    // Offset slightly along track-perpendicular so the asymmetric arch opening aligns dead-center over the rails!
-    groundAndPlace(g.scene, 8.8, pA.x - sA.x * 1.9, 0.0, pA.z - sA.z * 1.9, rot, { warmWindows: false });
+    // Offset inward along track-perpendicular so the stone arch opening sits DEAD-CENTER over the twin rails!
+    groundAndPlace(g.scene, 8.8, pA.x + sA.x * 2.6, 0.0, pA.z + sA.z * 2.6, rot, { warmWindows: false });
   }},
   // 8. Stone Village Wishing Well (beside the Central Square)
   { key:'well', url: BAB + 'villagePack/waterwell/waterwell.glb', onLoad: g => {
