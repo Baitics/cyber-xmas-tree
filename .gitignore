@@ -1,0 +1,7 @@
+scripts/
+pcb_preview_raw.png
+pcb_final_preview.png
+manufacturing/CyberXmasTree_Gerber.zip
+manufacturing/CyberXmasTree_BOM.xlsx
+*.log
+.DS_Store

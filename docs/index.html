@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎄 Cyber Xmas Tree — 24K 黑金赛博圣诞树交互控制台</title>
+  <style>
+    :root {
+      --bg-1: #070912;
+      --bg-2: #121526;
+      --card: rgba(18, 22, 38, 0.78);
+      --border: rgba(240, 198, 102, 0.28);
+      --gold: #f5cd79;
+      --gold-bright: #ffe699;
+      --text: #f3f5fa;
+      --muted: #98a2bd;
+      --accent: #e84a5f;
+      --ok: #38d9a9;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 50% 0%, #1c1f3a 0%, var(--bg-1) 68%);
+      overflow-x: hidden;
+    }
+    #snow {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+    }
+    .wrap {
+      position: relative; z-index: 1;
+      max-width: 1080px; margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px;
+    }
+    .brand h1 {
+      margin: 0; font-size: 1.45rem; letter-spacing: 0.5px;
+      background: linear-gradient(120deg, #fff5d6, var(--gold), #e5a93c);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand p { margin: 3px 0 0; font-size: 0.82rem; color: var(--muted); }
+    .ble-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 12px; border-radius: 999px; font-size: 0.8rem;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #8892b0; transition: 0.3s; }
+    .dot.on { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .btn {
+      border: none; border-radius: 12px; padding: 10px 16px; font-size: 0.88rem;
+      font-weight: 600; cursor: pointer; transition: 0.2s; color: #16120a;
+      background: linear-gradient(135deg, var(--gold-bright), #e6a938);
+      box-shadow: 0 4px 18px rgba(245, 205, 121, 0.25);
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn:active { transform: translateY(0); }
+    .btn-ghost {
+      background: rgba(255,255,255,0.08); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14); box-shadow: none;
+    }
+    .btn-ghost.active {
+      background: rgba(245, 205, 121, 0.2); border-color: var(--gold); color: var(--gold-bright);
+    }
+
+    .grid {
+      display: grid; grid-template-columns: 390px 1fr; gap: 20px; align-items: start;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 20px;
+      padding: 18px; box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+    }
+
+    /* Virtual PCB Stage */
+    .tree-stage {
+      display: flex; flex-direction: column; align-items: center;
+      position: relative;
+    }
+    .tree-svg-wrap {
+      width: 100%; max-width: 340px; position: relative;
+      filter: drop-shadow(0 18px 34px rgba(0,0,0,0.65));
+    }
+    .tree-svg-wrap svg { width: 100%; height: auto; display: block; }
+    .led-node { cursor: pointer; transition: transform 0.15s; }
+    .led-node:hover { filter: brightness(1.35); }
+    .oled-screen-overlay {
+      position: absolute;
+      left: 50%; transform: translateX(-50%);
+      bottom: 6.4%; width: 30.8%; aspect-ratio: 2 / 1;
+      background: #02040a; border: 1.5px solid #2b354f; border-radius: 3px;
+      overflow: hidden; box-shadow: 0 0 14px rgba(72, 219, 251, 0.25);
+    }
+    #oledPreview {
+      width: 100%; height: 100%; image-rendering: pixelated; display: block;
+    }
+    .theme-bar {
+      display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center;
+    }
+    .chip {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; cursor: pointer;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: var(--muted);
+    }
+    .chip.active { border-color: var(--gold); color: var(--gold-bright); background: rgba(245,205,121,0.14); }
+    .hint { font-size: 0.76rem; color: var(--muted); text-align: center; margin-top: 10px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      flex: 1; min-width: 90px; padding: 10px 10px; border-radius: 12px;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      color: var(--muted); font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(245,205,121,0.22), rgba(232,74,95,0.16));
+      border-color: var(--gold); color: var(--gold-bright);
+    }
+    .pane { display: none; }
+    .pane.active { display: block; }
+
+    .section-title { font-size: 0.84rem; color: var(--gold); margin: 0 0 10px; font-weight: 600; letter-spacing: 0.4px; }
+    .effects-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px;
+      margin-bottom: 16px;
+    }
+    .eff-btn {
+      padding: 10px 8px; border-radius: 12px; font-size: 0.8rem; cursor: pointer;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text);
+      text-align: center; transition: 0.18s;
+    }
+    .eff-btn.active {
+      border-color: var(--gold); background: rgba(245,205,121,0.18); color: var(--gold-bright);
+      box-shadow: 0 0 14px rgba(245,205,121,0.2);
+    }
+
+    .slider-row { margin-bottom: 14px; }
+    .slider-row label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+    input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+
+    .palette { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    .swatch {
+      width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+      border: 2px solid rgba(255,255,255,0.25); transition: 0.15s;
+    }
+    .swatch.active { transform: scale(1.18); border-color: #fff; box-shadow: 0 0 10px currentColor; }
+
+    /* Piano Keyboard */
+    .piano {
+      display: flex; gap: 4px; margin-top: 10px; user-select: none; overflow-x: auto; padding-bottom: 4px;
+    }
+    .pkey {
+      flex: 1; min-width: 34px; height: 102px; border-radius: 0 0 10px 10px;
+      background: linear-gradient(180deg, #fffdf7 0%, #e7dfcc 100%);
+      color: #222; font-size: 0.72rem; font-weight: 700;
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+      padding-bottom: 8px; cursor: pointer; border: 1px solid rgba(0,0,0,0.2);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35); transition: 0.08s;
+    }
+    .pkey:active, .pkey.hit {
+      transform: translateY(3px);
+      background: linear-gradient(180deg, var(--gold-bright), #e3a73b);
+    }
+
+    /* Doodle Canvas */
+    .doodle-wrap {
+      background: #02050c; border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 8px; display: inline-block; max-width: 100%;
+    }
+    #doodleCanvas {
+      width: 100%; max-width: 384px; aspect-ratio: 2/1;
+      image-rendering: pixelated; cursor: crosshair; touch-action: none; display: block;
+      background: #000;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.3);
+      color: var(--text); font-size: 0.9rem;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: rgba(16, 20, 35, 0.94); border: 1px solid var(--gold); color: var(--gold-bright);
+      padding: 10px 18px; border-radius: 999px; font-size: 0.84rem; z-index: 99;
+      transition: 0.3s; pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    footer {
+      text-align: center; margin-top: 26px; font-size: 0.78rem; color: var(--muted);
+    }
+    footer a { color: var(--gold); text-decoration: none; }
+  </style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>🎄 Cyber Xmas Tree · 黑金八音盒圣诞树</h1>
+      <p>ESP32-C3 · 15×WS2812B · 0.96" OLED · MAX98357A I2S 扬声器 · Web Bluetooth 直连</p>
+    </div>
+    <div class="ble-bar">
+      <div class="status-pill"><span id="bleDot" class="dot"></span><span id="bleText">演示模式（无需硬件也能玩）</span></div>
+      <button id="btnBle" class="btn">🔗 蓝牙连接圣诞树</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: LIVE VIRTUAL BLACK+GOLD PCB CHRISTMAS TREE -->
+    <div class="card tree-stage">
+      <div class="tree-svg-wrap">
+        <svg id="treeSvg" viewBox="-46 -102 92 106" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="pcbBlack" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1a1d26"/>
+              <stop offset="50%" stop-color="#101218"/>
+              <stop offset="100%" stop-color="#090b10"/>
+            </linearGradient>
+            <linearGradient id="pcbPurple" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3c1b5e"/>
+              <stop offset="100%" stop-color="#1f0b36"/>
+            </linearGradient>
+            <linearGradient id="pcbGreen" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0e452a"/>
+              <stop offset="100%" stop-color="#072617"/>
+            </linearGradient>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fff2b2"/>
+              <stop offset="45%" stop-color="#f5c65c"/>
+              <stop offset="100%" stop-color="#b88425"/>
+            </linearGradient>
+            <filter id="ledGlow" x="-120%" y="-120%" width="340%" height="340%">
+              <feGaussianBlur stdDeviation="2.6" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Exact 84x98mm PCB Outline (Y flipped to SVG negative-up) -->
+          <polygon id="pcbBody" fill="url(#pcbBlack)" stroke="url(#goldGrad)" stroke-width="0.55"
+            points="-33,0 33,0 35,-2 35,-29 33,-31 14,-31 14,-34 42,-35 22,-51 34,-51 16,-65 25,-65 9,-77 15.5,-77 4.4,-85.2 4.35,-84.61 4.09,-89.27 7.04,-92.89 2.53,-94.08 0,-98 -2.53,-94.08 -7.04,-92.89 -4.09,-89.27 -4.35,-84.61 -4.4,-85.2 -15.5,-77 -9,-77 -25,-65 -16,-65 -34,-51 -22,-51 -42,-35 -14,-34 -14,-31 -33,-31 -35,-29 -35,-2"/>
+
+          <!-- 24K Exposed Gold ENIG Artwork -->
+          <g fill="none" stroke="url(#goldGrad)" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Gold Star -->
+            <polygon stroke-width="0.6" points="0,-95.8 1.91,-93.23 4.95,-92.21 3.09,-89.6 3.06,-86.39 0,-87.35 -3.06,-86.39 -3.09,-89.6 -4.95,-92.21 -1.91,-93.23"/>
+            <!-- Gold Tinsel Swags -->
+            <polyline stroke-width="0.5" points="-9.5,-76.2 -4,-74.8"/>
+            <polyline stroke-width="0.5" points="4,-74.8 9.5,-76.2"/>
+            <polyline stroke-width="0.5" points="-17.5,-65.2 -10.5,-63 -4.5,-62.6"/>
+            <polyline stroke-width="0.5" points="4.5,-62.6 10.5,-63 17.5,-65.2"/>
+            <polyline stroke-width="0.5" points="-25.5,-51.4 -15,-49 -5.5,-48.6"/>
+            <polyline stroke-width="0.5" points="5.5,-48.6 15,-49 25.5,-51.4"/>
+            <polyline stroke-width="0.5" points="-33,-36.8 -20,-35.4 -9.5,-35.2"/>
+            <polyline stroke-width="0.5" points="9.5,-35.2 20,-35.4 33,-36.8"/>
+            <!-- Gold OLED Bezel -->
+            <polyline stroke-width="0.5" points="-13.6,-29.2 -13.6,-1.6 13.6,-1.6 13.6,-29.2"/>
+            <!-- Gold Snowflakes -->
+            <g stroke-width="0.45" transform="translate(-24.5,-22)"><line x1="-2.3" y1="0" x2="2.3" y2="0"/><line x1="-1.15" y1="-2" x2="1.15" y2="2"/><line x1="-1.15" y1="2" x2="1.15" y2="-2"/></g>
+            <g stroke-width="0.45" transform="translate(24.5,-22)"><line x1="-2.3" y1="0" x2="2.3" y2="0"/><line x1="-1.15" y1="-2" x2="1.15" y2="2"/><line x1="-1.15" y1="2" x2="1.15" y2="-2"/></g>
+            <g stroke-width="0.4" transform="translate(-14,-61.5)"><line x1="-1.6" y1="0" x2="1.6" y2="0"/><line x1="-0.8" y1="-1.4" x2="0.8" y2="1.4"/><line x1="-0.8" y1="1.4" x2="0.8" y2="-1.4"/></g>
+            <g stroke-width="0.4" transform="translate(14,-61.5)"><line x1="-1.6" y1="0" x2="1.6" y2="0"/><line x1="-0.8" y1="-1.4" x2="0.8" y2="1.4"/><line x1="-0.8" y1="1.4" x2="0.8" y2="-1.4"/></g>
+          </g>
+
+          <!-- M3 Gold Mounting Holes -->
+          <circle cx="-30" cy="-5.5" r="2.7" fill="none" stroke="url(#goldGrad)" stroke-width="1.1"/>
+          <circle cx="-30" cy="-5.5" r="1.6" fill="#070912"/>
+          <circle cx="30"  cy="-5.5" r="2.7" fill="none" stroke="url(#goldGrad)" stroke-width="1.1"/>
+          <circle cx="30"  cy="-5.5" r="1.6" fill="#070912"/>
+
+          <!-- Crisp White Silkscreen -->
+          <g fill="#f0f2f8" font-family="monospace" font-weight="700" text-anchor="middle">
+            <text x="0" y="-32.2" font-size="2.55" letter-spacing="0.4">MERRY CHRISTMAS</text>
+            <text id="silkName" x="-24.5" y="-15.2" font-size="2.7">FOR YOU</text>
+            <text x="-24.5" y="-11.2" font-size="1.5" opacity="0.72">HI-FI XMAS</text>
+            <text x="24.5" y="-15.2" font-size="2.9">2026</text>
+            <text x="24.5" y="-11.2" font-size="1.5" opacity="0.72">BLE + WIFI</text>
+          </g>
+
+          <!-- 15 Interactive WS2812B LEDs injected by JS -->
+          <g id="ledsLayer"></g>
+        </svg>
+
+        <!-- Virtual 128x64 OLED Display Embedded in Pedestal -->
+        <div class="oled-screen-overlay" title="0.96寸 OLED 实时预览">
+          <canvas id="oledPreview" width="128" height="64"></canvas>
+        </div>
+      </div>
+
+      <div class="theme-bar">
+        <span class="chip active" data-theme="pcbBlack">🖤 黑金沉金（实物款）</span>
+        <span class="chip" data-theme="pcbPurple">💜 嘉立创紫金</span>
+        <span class="chip" data-theme="pcbGreen">🌲 圣诞墨绿金</span>
+      </div>
+      <div class="hint">💡 提示：直接点击树上任意一颗灯珠，即可单独上色并同步到实体圣诞树！</div>
+    </div>
+
+    <!-- RIGHT: CONTROL DECK -->
+    <div class="card">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="lights">✨ 灯光魔法</button>
+        <button class="tab-btn" data-tab="music">🎹 八音盒 & 钢琴</button>
+        <button class="tab-btn" data-tab="oled">🎨 OLED 贺卡涂鸦</button>
+        <button class="tab-btn" data-tab="device">⚙️ 联网与扩展</button>
+      </div>
+
+      <!-- TAB 1: LIGHTS -->
+      <div id="tab-lights" class="pane active">
+        <div class="section-title">空间灯光特效（1+2+3+4+5 立体矩阵）</div>
+        <div class="effects-grid" id="effectsGrid"></div>
+
+        <div class="slider-row">
+          <label><span>灯光亮度</span><span id="briVal">90</span></label>
+          <input id="briSlider" type="range" min="15" max="200" value="90" />
+        </div>
+        <div class="slider-row">
+          <label><span>动画速度</span><span id="spdVal">3</span></label>
+          <input id="spdSlider" type="range" min="1" max="5" value="3" />
+        </div>
+
+        <div class="section-title">单颗点亮调色盘（选颜色后点击左侧树上的灯珠）</div>
+        <div class="palette" id="palette"></div>
+      </div>
+
+      <!-- TAB 2: HI-FI MUSIC BOX & PIANO -->
+      <div id="tab-music" class="pane">
+        <div class="section-title">MAX98357A 多声部八音盒曲库（网页可试听 · 蓝牙同步真喇叭）</div>
+        <div class="effects-grid" id="songsGrid"></div>
+
+        <div class="row" style="margin-bottom:14px;">
+          <button id="btnPlaySong" class="btn">▶ 播放八音盒</button>
+          <button id="btnStopSong" class="btn btn-ghost">⏹ 停止</button>
+        </div>
+
+        <div class="slider-row">
+          <label><span>扬声器音量</span><span id="volVal">65%</span></label>
+          <input id="volSlider" type="range" min="0" max="100" value="65" />
+        </div>
+
+        <div class="section-title">🎹 实时互动圣诞小钢琴（弹一下，真树发声 + 对应层彩灯闪烁！）</div>
+        <div class="piano" id="piano"></div>
+      </div>
+
+      <!-- TAB 3: OLED CARD & PIXEL DOODLE -->
+      <div id="tab-oled" class="pane">
+        <div class="section-title">定制专属 OLED 祝福贺卡（断电永久保存）</div>
+        <div class="field">
+          <label>收礼人名字（英文/数字最佳，如 LUNA / FOR YOU）</label>
+          <input id="inpName" maxlength="16" value="FOR YOU" />
+        </div>
+        <div class="field">
+          <label>节日祝福语</label>
+          <input id="inpMsg" maxlength="20" value="Merry Christmas!" />
+        </div>
+        <div class="row" style="margin-bottom:16px;">
+          <button id="btnSendText" class="btn">💌 同步贺卡到 OLED</button>
+          <button class="btn btn-ghost page-btn" data-page="0">贺卡页</button>
+          <button class="btn btn-ghost page-btn" data-page="1">像素树</button>
+          <button class="btn btn-ghost page-btn" data-page="2">时钟/BLE</button>
+          <button class="btn btn-ghost page-btn" data-page="3">音乐频谱</button>
+        </div>
+
+        <div class="section-title">🖌️ 128×64 像素涂鸦投屏（在下面画画，一键投屏到圣诞树屏幕！）</div>
+        <div class="doodle-wrap">
+          <canvas id="doodleCanvas" width="128" height="64"></canvas>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button id="btnSendDoodle" class="btn">✨ 投屏到 OLED</button>
+          <button id="btnClearDoodle" class="btn btn-ghost">清空</button>
+          <button class="btn btn-ghost sticker-btn" data-sticker="heart">❤️ 爱心</button>
+          <button class="btn btn-ghost sticker-btn" data-sticker="cat">🐱 小猫</button>
+          <button class="btn btn-ghost sticker-btn" data-sticker="snow">⛄ 雪人</button>
+        </div>
+      </div>
+
+      <!-- TAB 4: WIFI & EXPANSION -->
+      <div id="tab-device" class="pane">
+        <div class="section-title">🌐 通过蓝牙给圣诞树配网（同步实时网络时钟）</div>
+        <div class="field">
+          <label>家庭 Wi-Fi 名称 (仅支持 2.4GHz)</label>
+          <input id="inpSsid" placeholder="输入 Wi-Fi SSID" />
+        </div>
+        <div class="field">
+          <label>Wi-Fi 密码</label>
+          <input id="inpPass" type="password" placeholder="输入 Wi-Fi 密码" />
+        </div>
+        <button id="btnSendWifi" class="btn" style="margin-bottom:16px;">📡 发送 Wi-Fi 并同步时钟</button>
+
+        <div class="section-title">🧩 硬件扩展口与协议信息</div>
+        <p style="font-size:0.82rem;color:var(--muted);line-height:1.65;margin:0;">
+          • <b>BLE GATT Service</b>：<code>12250001-2026-4c45-4458-4d4153545245</code><br/>
+          • <b>音频通道</b>：ESP32-C3 I2S（<code>BCLK=IO5, LRC=IO1, DIN=IO0</code>）→ MAX98357A 数字功放 + 8Ω 1W 腔体喇叭<br/>
+          • <b>背面扩展排针 J4</b>：<code>3V3 / GND / SCL(IO7) / SDA(IO6) / EXT(IO20)</code>，可直接扩展 AHT20 温湿度、BH1750 光感或语音模块。<br/>
+          • <b>兼容性</b>：电脑端 Chrome / Edge、安卓 Chrome 原生支持 Web Bluetooth；iOS 请使用 <b>Bluefy</b> 浏览器打开本网址直连。
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Made with ❤️ & 24K ENIG Gold · Open-Source Hardware & Firmware on
+    <a href="https://github.com/Baitics/cyber-xmas-tree" target="_blank">GitHub @Baitics</a>
+  </footer>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ==================== CONSTANTS & STATE ====================
+const SERVICE_UUID     = '12250001-2026-4c45-4458-4d4153545245';
+const CHAR_CMD_UUID    = '12250002-2026-4c45-4458-4d4153545245';
+const CHAR_STATE_UUID  = '12250003-2026-4c45-4458-4d4153545245';
+const CHAR_DOODLE_UUID = '12250004-2026-4c45-4458-4d4153545245';
+
+const LED_POS = [
+  [0, 90.6, 0, 2],
+  [-4.8, 79.5, 1, 1], [4.8, 79.5, 1, 3],
+  [-13.5, 68.5, 2, 0], [0, 70.8, 2, 2], [13.5, 68.5, 2, 4],
+  [-22.5, 55.0, 3, 0], [-8.0, 58.0, 3, 1], [8.0, 58.0, 3, 3], [22.5, 55.0, 3, 4],
+  [-29.0, 39.8, 4, 0], [-15.0, 43.0, 4, 1], [0, 45.0, 4, 2], [15.0, 43.0, 4, 3], [29.0, 39.8, 4, 4]
+];
+
+const EFFECTS = [
+  { id: 0, name: '✨ 金星闪烁' }, { id: 1, name: '🌈 彩虹螺旋' },
+  { id: 2, name: '❄️ 漫天飘雪' }, { id: 3, name: '🍬 拐杖糖果' },
+  { id: 4, name: '🌌 北极极光' }, { id: 5, name: '🕯️ 暖光烛火' },
+  { id: 6, name: '💎 派对星钻' }, { id: 7, name: '🔄 自动轮播' },
+  { id: 8, name: '🎨 手绘涂色' }
+];
+const SONGS = [
+  { id: 0, name: '🔔 Jingle Bells' },
+  { id: 1, name: '🎄 Merry Xmas' },
+  { id: 2, name: '🌙 Silent Night' },
+  { id: 3, name: '🎼 Canon 八音盒' }
+];
+const PALETTE = ['#ffd166', '#ff4d6d', '#2ec4b6', '#4cc9f0', '#b5179e', '#ffffff', '#ff9f1c', '#80ed99', '#111111'];
+
+const state = {
+  effect: 0, brightness: 90, speed: 3, page: 0,
+  song: 0, playing: false, volume: 65,
+  name: 'FOR YOU', msg: 'Merry Christmas!',
+  paintColor: '#ffd166',
+  customRGB: LED_POS.map((_, i) => i === 0 ? [255,205,60] : (i%2 ? [255,77,109] : [76,201,240])),
+  sparkle: new Array(15).fill(0),
+  hasDoodle: false
+};
+
+let bleDevice = null, cmdChar = null, doodleChar = null;
+const toastEl = document.getElementById('toast');
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+// ==================== WEB BLUETOOTH ====================
+async function sendCmd(str) {
+  if (!cmdChar) return;
+  try {
+    await cmdChar.writeValueWithoutResponse(new TextEncoder().encode(str));
+  } catch (e) {
+    try { await cmdChar.writeValue(new TextEncoder().encode(str)); } catch {}
+  }
+}
+
+document.getElementById('btnBle').onclick = async () => {
+  if (bleDevice && bleDevice.gatt.connected) {
+    bleDevice.gatt.disconnect();
+    return;
+  }
+  if (!navigator.bluetooth) {
+    showToast('当前浏览器不支持 Web Bluetooth，请用 Chrome / Edge 或 iOS Bluefy');
+    return;
+  }
+  try {
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE_UUID] }, { namePrefix: 'CyberXmas' }],
+      optionalServices: [SERVICE_UUID]
+    });
+    bleDevice.addEventListener('gattserverdisconnected', () => {
+      cmdChar = doodleChar = null;
+      document.getElementById('bleDot').classList.remove('on');
+      document.getElementById('bleText').textContent = '已断开（演示模式）';
+      document.getElementById('btnBle').textContent = '🔗 蓝牙连接圣诞树';
+    });
+    const server = await bleDevice.gatt.connect();
+    const svc = await server.getPrimaryService(SERVICE_UUID);
+    cmdChar = await svc.getCharacteristic(CHAR_CMD_UUID);
+    doodleChar = await svc.getCharacteristic(CHAR_DOODLE_UUID);
+    const stateChar = await svc.getCharacteristic(CHAR_STATE_UUID);
+    await stateChar.startNotifications();
+    stateChar.addEventListener('characteristicvaluechanged', e => {
+      try {
+        const s = JSON.parse(new TextDecoder().decode(e.target.value));
+        if (s.e !== undefined) { state.effect = s.e; renderEffectButtons(); }
+        if (s.b !== undefined) { state.brightness = s.b; briSlider.value = s.b; briVal.textContent = s.b; }
+        if (s.n) { state.name = s.n; inpName.value = s.n; silkName.textContent = s.n; }
+        if (s.g) { state.msg = s.g; inpMsg.value = s.g; }
+      } catch {}
+    });
+    document.getElementById('bleDot').classList.add('on');
+    document.getElementById('bleText').textContent = '已连接 · 实体圣诞树实时同步';
+    document.getElementById('btnBle').textContent = '✅ 已连接（点击断开）';
+    showToast('🎉 蓝牙连接成功！现在所有操作都会同步到实体圣诞树');
+  } catch (err) {
+    if (err.name !== 'NotFoundError') showToast('连接失败：' + err.message);
+  }
+};
+
+// ==================== WEB AUDIO SWISS MUSIC-BOX SYNTH ====================
+let audioCtx = null;
+function playLocalChime(freq, vel = 0.7) {
+  if (state.volume <= 0 || freq <= 0) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const now = audioCtx.currentTime;
+  const master = audioCtx.createGain();
+  const gain = (state.volume / 100) * vel * 0.22;
+  master.gain.setValueAtTime(0.0001, now);
+  master.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), now + 0.008);
+  master.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+  master.connect(audioCtx.destination);
+
+  [[1, 0.75], [2, 0.20], [3, 0.07]].forEach(([mult, amp]) => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq * mult, now);
+    g.gain.setValueAtTime(amp, now);
+    osc.connect(g); g.connect(master);
+    osc.start(now); osc.stop(now + 1.4);
+  });
+
+  // Trigger virtual LED row sparkle!
+  let row = Math.max(0, Math.min(4, Math.floor((freq - 260) / 140)));
+  row = 4 - row;
+  LED_POS.forEach((p, idx) => { if (p[2] === row) state.sparkle[idx] = 255; });
+}
+
+const SCORES = [
+  [[659,262,260],[659,0,260],[659,330,520],[659,262,260],[659,0,260],[659,330,520],[659,262,260],[784,330,260],[523,262,360],[587,294,160],[659,330,780],[698,349,260],[698,0,260],[698,349,360],[698,0,160],[698,349,260],[659,330,260],[659,262,260],[659,0,130],[659,0,130],[659,294,260],[587,247,260],[587,294,260],[659,330,260],[587,294,520],[784,392,520]],
+  [[392,196,280],[523,262,280],[523,0,140],[587,0,140],[523,0,140],[494,0,140],[440,220,280],[440,0,280],[440,220,280],[587,294,280],[587,0,140],[659,0,140],[587,0,140],[523,0,140],[494,247,280],[392,196,280],[392,0,280],[659,330,280],[659,0,140],[698,0,140],[659,0,140],[587,0,140],[523,262,280],[440,220,280],[392,196,140],[392,0,140],[440,220,280],[587,294,280],[494,247,280],[523,262,720]],
+  [[784,262,480],[880,0,160],[784,330,320],[659,262,760],[784,262,480],[880,0,160],[784,330,320],[659,262,760],[1175,392,640],[1175,0,320],[988,392,760],[1047,262,640],[1047,0,320],[784,330,760],[880,349,640],[880,0,320],[1047,349,480],[988,0,160],[880,349,320],[784,262,480],[880,0,160],[784,330,320],[659,262,820]],
+  [[740,294,450],[659,220,450],[587,247,450],[554,185,450],[494,196,450],[440,147,450],[494,196,450],[554,220,450],[587,294,225],[740,0,225],[880,220,225],[784,0,225],[740,247,225],[587,0,225],[740,185,225],[659,0,225],[587,196,225],[494,0,225],[587,147,225],[440,0,225],[494,196,225],[587,0,225],[554,220,450]]
+];
+let seqTimer = null, seqIdx = 0;
+function startLocalMusic() {
+  clearTimeout(seqTimer);
+  state.playing = true;
+  if (cmdChar) { sendCmd(`T:${state.song},1`); return; } // Let real tree play when connected!
+  function step() {
+    if (!state.playing) return;
+    const sc = SCORES[state.song];
+    const [m, b, dur] = sc[seqIdx % sc.length];
+    if (m) playLocalChime(m, 0.85);
+    if (b) playLocalChime(b, 0.42);
+    seqIdx++;
+    seqTimer = setTimeout(step, dur);
+  }
+  step();
+}
+function stopLocalMusic() {
+  state.playing = false; clearTimeout(seqTimer);
+  if (cmdChar) sendCmd(`T:${state.song},0`);
+}
+
+// ==================== BUILD INTERACTIVE UI ====================
+const ledsLayer = document.getElementById('ledsLayer');
+const ledCircles = [];
+LED_POS.forEach(([x, y], idx) => {
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('class', 'led-node');
+  g.innerHTML = `<rect x="${x-2}" y="${-y-2}" width="4" height="4" rx="0.7" fill="#232735" stroke="#8a7a4f" stroke-width="0.35"/>` +
+                `<circle cx="${x}" cy="${-y}" r="${idx===0?2.0:1.6}" fill="#ffd166" filter="url(#ledGlow)"/>`;
+  g.onclick = () => {
+    const hex = state.paintColor;
+    const r = parseInt(hex.slice(1,3),16), gv = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+    state.customRGB[idx] = [r, gv, b];
+    state.effect = 8;
+    renderEffectButtons();
+    sendCmd(`P:${idx},${r},${gv},${b}`);
+    playLocalChime(440 + (14 - idx) * 45, 0.35);
+  };
+  ledsLayer.appendChild(g);
+  ledCircles.push(g.querySelector('circle'));
+});
+
+function renderEffectButtons() {
+  const el = document.getElementById('effectsGrid');
+  el.innerHTML = EFFECTS.map(e => `<button class="eff-btn ${state.effect===e.id?'active':''}" data-eff="${e.id}">${e.name}</button>`).join('');
+  el.querySelectorAll('.eff-btn').forEach(b => b.onclick = () => {
+    state.effect = +b.dataset.eff;
+    renderEffectButtons();
+    sendCmd(`E:${state.effect}`);
+  });
+}
+renderEffectButtons();
+
+function renderSongButtons() {
+  const el = document.getElementById('songsGrid');
+  el.innerHTML = SONGS.map(s => `<button class="eff-btn ${state.song===s.id?'active':''}" data-song="${s.id}">${s.name}</button>`).join('');
+  el.querySelectorAll('.eff-btn').forEach(b => b.onclick = () => {
+    state.song = +b.dataset.song; seqIdx = 0;
+    renderSongButtons();
+    if (state.playing) startLocalMusic();
+  });
+}
+renderSongButtons();
+
+const palEl = document.getElementById('palette');
+PALETTE.forEach(c => {
+  const d = document.createElement('div');
+  d.className = 'swatch' + (c === state.paintColor ? ' active' : '');
+  d.style.background = c; d.style.color = c;
+  d.onclick = () => {
+    state.paintColor = c;
+    palEl.querySelectorAll('.swatch').forEach(x => x.classList.remove('active'));
+    d.classList.add('active');
+  };
+  palEl.appendChild(d);
+});
+
+const KEYS = [
+  ['C5',523.25],['D5',587.33],['E5',659.25],['F5',698.46],['G5',783.99],
+  ['A5',880.00],['B5',987.77],['C6',1046.5],['D6',1174.7],['E6',1318.5]
+];
+const pianoEl = document.getElementById('piano');
+KEYS.forEach(([label, hz]) => {
+  const k = document.createElement('div');
+  k.className = 'pkey'; k.textContent = label;
+  const play = () => {
+    k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 140);
+    if (!cmdChar) playLocalChime(hz, 0.85);
+    else { sendCmd(`K:${hz.toFixed(1)}`); playLocalChime(hz, 0.25); }
+  };
+  k.onmousedown = play;
+  k.ontouchstart = (e) => { e.preventDefault(); play(); };
+  pianoEl.appendChild(k);
+});
+
+// Controls bindings
+const briSlider = document.getElementById('briSlider'), briVal = document.getElementById('briVal');
+briSlider.oninput = () => { state.brightness = +briSlider.value; briVal.textContent = state.brightness; sendCmd(`B:${state.brightness}`); };
+const spdSlider = document.getElementById('spdSlider'), spdVal = document.getElementById('spdVal');
+spdSlider.oninput = () => { state.speed = +spdSlider.value; spdVal.textContent = state.speed; sendCmd(`S:${state.speed}`); };
+const volSlider = document.getElementById('volSlider'), volVal = document.getElementById('volVal');
+volSlider.oninput = () => { state.volume = +volSlider.value; volVal.textContent = state.volume + '%'; sendCmd(`V:${state.volume}`); };
+
+document.getElementById('btnPlaySong').onclick = () => { startLocalMusic(); showToast('🎵 正在播放：' + SONGS[state.song].name); };
+document.getElementById('btnStopSong').onclick = () => { stopLocalMusic(); showToast('⏹ 已停止播放'); };
+
+// Tabs & PCB Theme switcher
+document.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(x => x.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+});
+document.querySelectorAll('.chip').forEach(ch => ch.onclick = () => {
+  document.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+  ch.classList.add('active');
+  document.getElementById('pcbBody').setAttribute('fill', `url(#${ch.dataset.theme})`);
+});
+
+// OLED Text & Pages
+const inpName = document.getElementById('inpName'), inpMsg = document.getElementById('inpMsg'), silkName = document.getElementById('silkName');
+document.getElementById('btnSendText').onclick = async () => {
+  state.name = inpName.value.trim() || 'FOR YOU';
+  state.msg  = inpMsg.value.trim()  || 'Merry Christmas!';
+  silkName.textContent = state.name.toUpperCase().slice(0, 10);
+  state.page = 0;
+  await sendCmd('N:' + state.name);
+  await sendCmd('M:' + state.msg);
+  showToast('💌 专属贺卡已更新！');
+};
+document.querySelectorAll('.page-btn').forEach(b => b.onclick = () => {
+  state.page = +b.dataset.page;
+  sendCmd('G:' + state.page);
+});
+
+// Wi-Fi Sync
+document.getElementById('btnSendWifi').onclick = async () => {
+  const ssid = document.getElementById('inpSsid').value.trim();
+  const pass = document.getElementById('inpPass').value;
+  if (!ssid) return showToast('请输入 Wi-Fi 名称');
+  await sendCmd(`W:${ssid}|${pass}`);
+  showToast('📡 已发送配网指令给圣诞树');
+};
+
+// ==================== 128x64 PIXEL DOODLE PAD ====================
+const dCanvas = document.getElementById('doodleCanvas');
+const dCtx = dCanvas.getContext('2d');
+dCtx.fillStyle = '#000'; dCtx.fillRect(0, 0, 128, 64);
+let drawing = false;
+
+function getPos(e) {
+  const r = dCanvas.getBoundingClientRect();
+  const pt = e.touches ? e.touches[0] : e;
+  return [
+    Math.floor((pt.clientX - r.left) * 128 / r.width),
+    Math.floor((pt.clientY - r.top)  * 64  / r.height)
+  ];
+}
+function drawDot(e) {
+  const [x, y] = getPos(e);
+  dCtx.fillStyle = '#5eead4';
+  dCtx.fillRect(x - 1, y - 1, 3, 3);
+  state.hasDoodle = true;
+}
+dCanvas.onmousedown = e => { drawing = true; drawDot(e); };
+window.onmouseup = () => drawing = false;
+dCanvas.onmousemove = e => { if (drawing) drawDot(e); };
+dCanvas.ontouchstart = e => { e.preventDefault(); drawing = true; drawDot(e); };
+dCanvas.ontouchmove = e => { e.preventDefault(); if (drawing) drawDot(e); };
+dCanvas.ontouchend = () => drawing = false;
+
+document.getElementById('btnClearDoodle').onclick = () => {
+  dCtx.fillStyle = '#000'; dCtx.fillRect(0, 0, 128, 64);
+};
+
+document.querySelectorAll('.sticker-btn').forEach(b => b.onclick = () => {
+  dCtx.fillStyle = '#000'; dCtx.fillRect(0, 0, 128, 64);
+  dCtx.fillStyle = '#5eead4'; dCtx.strokeStyle = '#5eead4'; dCtx.lineWidth = 2;
+  const k = b.dataset.sticker;
+  if (k === 'heart') {
+    dCtx.beginPath();
+    dCtx.arc(54, 24, 12, Math.PI, 0); dCtx.arc(74, 24, 12, Math.PI, 0);
+    dCtx.lineTo(64, 52); dCtx.closePath(); dCtx.fill();
+    dCtx.font = 'bold 9px monospace'; dCtx.fillText(state.name.slice(0,10), 10, 58);
+  } else if (k === 'cat') {
+    dCtx.strokeRect(44, 22, 40, 32);
+    dCtx.beginPath(); dCtx.moveTo(44,22); dCtx.lineTo(50,10); dCtx.lineTo(58,22); dCtx.stroke();
+    dCtx.beginPath(); dCtx.moveTo(84,22); dCtx.lineTo(78,10); dCtx.lineTo(70,22); dCtx.stroke();
+    dCtx.fillRect(54, 32, 4, 4); dCtx.fillRect(70, 32, 4, 4);
+    dCtx.fillRect(62, 40, 4, 3);
+  } else if (k === 'snow') {
+    dCtx.beginPath(); dCtx.arc(64, 44, 15, 0, Math.PI*2); dCtx.stroke();
+    dCtx.beginPath(); dCtx.arc(64, 22, 10, 0, Math.PI*2); dCtx.stroke();
+    dCtx.fillRect(60, 19, 2, 2); dCtx.fillRect(66, 19, 2, 2);
+    dCtx.fillRect(54, 10, 20, 3); dCtx.fillRect(58, 3, 12, 7);
+  }
+  state.hasDoodle = true;
+  state.page = 4;
+});
+
+document.getElementById('btnSendDoodle').onclick = async () => {
+  state.hasDoodle = true; state.page = 4;
+  if (!doodleChar) { showToast('✨ 涂鸦已显示在左侧虚拟 OLED！（连接蓝牙后同步到真树）'); return; }
+  // Pack 128x64 canvas into 1024-byte Adafruit_GFX 1-bit horizontal bitmap (8 chunks of 128 bytes)
+  const img = dCtx.getImageData(0, 0, 128, 64).data;
+  const buf = new Uint8Array(1024);
+  for (let y = 0; y < 64; y++) {
+    for (let x = 0; x < 128; x++) {
+      const i = (y * 128 + x) * 4;
+      if (img[i] + img[i+1] + img[i+2] > 100) {
+        buf[y * 16 + (x >> 3)] |= (0x80 >> (x & 7));
+      }
+    }
+  }
+  for (let c = 0; c < 8; c++) {
+    const pkt = new Uint8Array(129);
+    pkt[0] = c;
+    pkt.set(buf.subarray(c * 128, (c + 1) * 128), 1);
+    await doodleChar.writeValueWithoutResponse(pkt);
+    await new Promise(r => setTimeout(r, 25));
+  }
+  showToast('🎨 涂鸦已实时投屏到实体圣诞树 OLED！');
+};
+
+// ==================== VIRTUAL LED & OLED ANIMATION LOOP ====================
+const oledCtx = document.getElementById('oledPreview').getContext('2d');
+function hslToRgb(h, s, l) {
+  h = ((h % 360) + 360) % 360;
+  const c = (1 - Math.abs(2*l - 1)) * s, x = c * (1 - Math.abs((h/60)%2 - 1)), m = l - c/2;
+  let [r,g,b] = h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+  return [Math.round((r+m)*255), Math.round((g+m)*255), Math.round((b+m)*255)];
+}
+
+function animate(now) {
+  const spd = 0.45 + state.speed * 0.25;
+  const t = now * spd;
+  const eff = state.effect === 7 ? (Math.floor(now / 12000) % 7) : state.effect;
+
+  LED_POS.forEach(([x, y, row, col], i) => {
+    let rgb = [255, 200, 60];
+    if (eff === 8) rgb = [...state.customRGB[i]];
+    else if (eff === 0) {
+      if (i === 0) { const p = 190 + 65 * Math.sin(t * 0.004); rgb = [p, p*0.74, 20]; }
+      else {
+        const tw = 0.48 + 0.52 * Math.sin(t * 0.003 + i * 1.7);
+        const k = (i + Math.floor(now / 5000)) % 4;
+        rgb = k===0?[255*tw,180*tw,20]:k===1?[255*tw,25*tw,35*tw]:k===2?[25*tw,240*tw,85*tw]:[95*tw,215*tw,255*tw];
+      }
+    } else if (eff === 1) rgb = hslToRgb(t * 0.08 + row * 52 + col * 22, 0.95, 0.55);
+    else if (eff === 2) {
+      const w = Math.sin(t * 0.005 - row * 1.15 + col * 0.55);
+      const br = w > 0.25 ? (w - 0.25) * 340 : 35;
+      rgb = i === 0 ? [255, 215, 95] : [br, br, Math.min(255, br + 70)];
+    } else if (eff === 3) {
+      const ph = (i + Math.floor(t / 240)) % 3;
+      rgb = i === 0 ? [255,205,40] : ph===0 ? [255,25,40] : ph===1 ? [240,245,255] : [20,220,70];
+    } else if (eff === 4) {
+      const hue = 130 + 95 * (0.5 + 0.5 * Math.sin(t * 0.0014 + row * 0.7 + col * 0.35));
+      rgb = hslToRgb(hue, 0.85, 0.52);
+    } else if (eff === 5) {
+      const fl = 0.65 + 0.35 * Math.sin(t * 0.007 + i * 2.3) * Math.cos(t * 0.011 + i);
+      rgb = [255 * fl, 145 * fl, 28 * fl];
+    } else if (eff === 6) {
+      const sp = Math.pow(0.5 + 0.5 * Math.sin(t * 0.006 + i * 2.618), 3);
+      rgb = hslToRgb(i * 24 + t * 0.05, 0.9, 0.2 + 0.45 * sp);
+    }
+    if (state.sparkle[i] > 0) {
+      rgb = [Math.min(255, rgb[0]+state.sparkle[i]), Math.min(255, rgb[1]+state.sparkle[i]*0.85), Math.min(255, rgb[2]+state.sparkle[i]*0.5)];
+      state.sparkle[i] = Math.max(0, state.sparkle[i] - 14);
+    }
+    const dim = 0.35 + 0.65 * (state.brightness / 200);
+    ledCircles[i].setAttribute('fill', `rgb(${Math.round(rgb[0]*dim)},${Math.round(rgb[1]*dim)},${Math.round(rgb[2]*dim)})`);
+  });
+
+  // Render Virtual OLED (128x64)
+  if (state.page === 4 && state.hasDoodle) {
+    oledCtx.drawImage(dCanvas, 0, 0);
+  } else {
+    oledCtx.fillStyle = '#020612'; oledCtx.fillRect(0, 0, 128, 64);
+    oledCtx.fillStyle = '#67e8f9'; oledCtx.strokeStyle = '#67e8f9';
+    if (state.page === 0) {
+      oledCtx.strokeRect(2, 2, 124, 60);
+      oledCtx.font = '9px monospace'; oledCtx.textAlign = 'center';
+      oledCtx.fillText(state.msg, 64, 15);
+      oledCtx.fillRect(16, 20, 96, 1);
+      oledCtx.font = 'bold 15px monospace';
+      oledCtx.fillText(state.name, 64, 39);
+      oledCtx.font = '8px monospace';
+      oledCtx.fillText((cmdChar ? '[BLE] ' : '* ') + EFFECTS[state.effect].name.slice(2), 64, 55);
+    } else if (state.page === 1) {
+      oledCtx.beginPath(); oledCtx.moveTo(30,10); oledCtx.lineTo(14,48); oledCtx.lineTo(46,48); oledCtx.closePath(); oledCtx.stroke();
+      oledCtx.fillRect(27,48,6,9);
+      oledCtx.font = 'bold 9px monospace'; oledCtx.textAlign = 'left';
+      oledCtx.fillText('CYBER XMAS', 56, 20);
+      oledCtx.fillText('GOLD V2.0', 56, 34);
+      oledCtx.fillText(state.name.slice(0,10), 56, 48);
+    } else if (state.page === 2) {
+      const d = new Date();
+      oledCtx.font = '9px monospace'; oledCtx.textAlign = 'center';
+      oledCtx.fillText('XMAS CLOCK', 64, 14);
+      oledCtx.font = 'bold 16px monospace';
+      oledCtx.fillText(d.toTimeString().slice(0,8), 64, 37);
+      oledCtx.font = '8px monospace';
+      oledCtx.fillText(d.toISOString().slice(0,10), 64, 54);
+    } else {
+      oledCtx.font = '9px monospace'; oledCtx.textAlign = 'center';
+      oledCtx.fillText('HI-FI MUSIC BOX', 64, 13);
+      oledCtx.fillText(SONGS[state.song].name.slice(2), 64, 26);
+      for (let b = 0; b < 12; b++) {
+        const h = state.playing ? 5 + Math.round(18 * (0.5 + 0.5 * Math.sin(now * 0.015 + b * 0.85))) : 3;
+        oledCtx.fillRect(10 + b * 9, 58 - h, 6, h);
+      }
+    }
+  }
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// ==================== BACKGROUND SNOWFALL ====================
+const snowC = document.getElementById('snow'), sCtx = snowC.getContext('2d');
+let sW, sH;
+function resizeSnow() { sW = snowC.width = innerWidth; sH = snowC.height = innerHeight; }
+resizeSnow(); addEventListener('resize', resizeSnow);
+const sFlakes = Array.from({length: 55}, () => ({ x: Math.random()*innerWidth, y: Math.random()*innerHeight, r: 0.8+Math.random()*2.2, v: 0.35+Math.random()*0.9, d: Math.random()*Math.PI*2 }));
+function drawSnow() {
+  sCtx.clearRect(0, 0, sW, sH);
+  sCtx.fillStyle = 'rgba(255, 245, 220, 0.55)';
+  sFlakes.forEach(f => {
+    f.y += f.v; f.x += Math.sin(f.d += 0.012) * 0.4;
+    if (f.y > sH) { f.y = -4; f.x = Math.random()*sW; }
+    sCtx.beginPath(); sCtx.arc(f.x, f.y, f.r, 0, Math.PI*2); sCtx.fill();
+  });
+  requestAnimationFrame(drawSnow);
+}
+drawSnow();
+</script>
+</body>
+</html>
