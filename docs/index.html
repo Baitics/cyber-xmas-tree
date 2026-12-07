@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-<title>星雪冬日镇 · Lumina Winter Town — CyberXmasTree</title>
+<title>星雪小东京 · Starlight Tokyo District — CyberXmasTree</title>
 <script type="importmap">
 {
   "imports": {
@@ -25,7 +25,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    background: #040814;
+    background: #040710;
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -34,10 +34,9 @@
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
   #stage.drag { cursor: grabbing; }
 
-  /* Minimalist Apple Loading Screen */
   #loader {
     position: fixed; inset: 0; z-index: 90;
-    background: radial-gradient(circle at 50% 45%, #111b30 0%, #040814 76%);
+    background: radial-gradient(circle at 50% 45%, #111a2e 0%, #040710 76%);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     transition: opacity .85s cubic-bezier(.22,1,.36,1), visibility .85s;
   }
@@ -49,10 +48,10 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
   .ld-title { font-size: 14px; font-weight: 500; letter-spacing: 5px; color: rgba(255,255,255,.92); }
-  .ld-bar { width: 148px; height: 2px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
-  .ld-fill { width: 10%; height: 100%; background: linear-gradient(90deg, #ffe7ad, #7dd3fc); transition: width .22s ease; }
+  .ld-bar { width: 144px; height: 2px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .ld-fill { width: 12%; height: 100%; background: linear-gradient(90deg, #ffe7ad, #7dd3fc); transition: width .24s ease; }
 
-  /* Whisper-Quiet Top-Left Title */
+  /* Whisper-Quiet Top-Left Film Title */
   .plaque {
     position: fixed; top: 22px; left: 24px; z-index: 20; pointer-events: none;
     display: flex; align-items: center; gap: 10px;
@@ -70,7 +69,7 @@
   }
   .sky-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
 
-  /* Top-Right Apple Orbs */
+  /* Minimal Top-Right Apple Orbs */
   .top-actions {
     position: fixed; top: 20px; right: 22px; z-index: 25;
     display: flex; align-items: center; gap: 8px;
@@ -92,7 +91,7 @@
   }
   .orb-btn.connected .ble-dot { background: #34d399; box-shadow: 0 0 8px #34d399; }
 
-  /* Apple Liquid-Glass Collapsible Control Capsule */
+  /* Apple Liquid-Glass Collapsible Capsule (97% Pure Visuals When Collapsed!) */
   .apple-wrap {
     position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30;
     display: flex; flex-direction: column; align-items: center; gap: 10px;
@@ -192,12 +191,12 @@
 
 <div id="loader">
   <div class="ld-ring"></div>
-  <div class="ld-title">星雪冬日镇</div>
+  <div class="ld-title">星雪小东京</div>
   <div class="ld-bar"><div class="ld-fill" id="ldFill"></div></div>
 </div>
 
 <div class="plaque">
-  <h1>星雪冬日镇</h1>
+  <h1>星雪小东京</h1>
   <div class="sky-pill"><span class="dot" id="skyDot"></span><span id="skyLabel">极光</span></div>
 </div>
 
@@ -206,7 +205,7 @@
   <button class="orb-btn" id="btnBle" title="蓝牙连接实体圣诞树">🔗<span class="ble-dot"></span></button>
 </div>
 
-<!-- Minimalist Apple Collapsible Capsule (Collapsed by Default!) -->
+<!-- Minimalist Apple Collapsible Capsule -->
 <div class="apple-wrap">
   <div class="sheet" id="drawer">
     <div class="sheet-head">
@@ -218,9 +217,9 @@
         <div class="seg-row">
           <button class="v-btn on" data-v="0">全镇</button>
           <button class="v-btn" data-v="1">商业街</button>
-          <button class="v-btn" data-v="2">广场</button>
-          <button class="v-btn" data-v="3">电车</button>
-          <button class="v-btn" data-v="4">俯瞰</button>
+          <button class="v-btn" data-v="2">运河桥</button>
+          <button class="v-btn" data-v="3">圣诞树</button>
+          <button class="v-btn" data-v="4">追电车</button>
         </div>
       </div>
 
@@ -248,7 +247,7 @@
           <input class="inp" id="inpMsg" maxlength="22" value="Merry Christmas!" placeholder="祝福" style="flex:1.4;margin:0;" />
         </div>
         <div class="row" style="margin-bottom:8px;">
-          <button class="btn-main" id="btnSendText" style="flex:1;">投屏</button>
+          <button class="btn-main" id="btnSendText" style="flex:1;">同步 OLED</button>
           <button class="btn-sub pg-btn" data-p="0">贺卡</button>
           <button class="btn-sub pg-btn" data-p="1">圣诞</button>
           <button class="btn-sub pg-btn" data-p="2">时钟</button>
@@ -278,7 +277,7 @@
     <button class="dock-btn" data-drawer="views">视角</button>
     <button class="dock-btn" data-drawer="lights">天象</button>
     <button class="dock-btn" data-drawer="music">音乐</button>
-    <button class="dock-btn" data-drawer="oled">巨幕</button>
+    <button class="dock-btn" data-drawer="oled">贺卡</button>
   </div>
 </div>
 
@@ -287,22 +286,24 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-// ==================== 1. CONFIG & HARDWARE SYNC ====================
+// ==================== 1. CONFIG & STATE ====================
 const BLE_SVC = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
 const BLE_CMD = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
 const BLE_DOODLE = 'd8de624e-140f-4a22-8594-e2216b84a5f2';
 
 const EFFECTS = [
-  { id:0, short:'极光', zen:'#020714', mid:'#081e3b', hor:'#12485c', fog:'#091c30', key:'#9ee6ff', fill:'#ffba70', aurora:1.0, lanterns:0.15, snow:1.0, sakura:0, dot:'#34d399', accent:'#5ef2d6' },
-  { id:1, short:'飞雪', zen:'#091428', mid:'#1a3256', hor:'#5c7da6', fog:'#1f3554', key:'#e0f0ff', fill:'#9dc0ea', aurora:0.12, lanterns:0.0, snow:2.5, sakura:0, dot:'#93c5fd', accent:'#7dd3fc' },
-  { id:2, short:'天灯', zen:'#070716', mid:'#1b1336', hor:'#592b4c', fog:'#1d1431', key:'#ffc67e', fill:'#ff9652', aurora:0.2, lanterns:1.0, snow:0.45, sakura:0, dot:'#fbbf24', accent:'#ffbe55' },
-  { id:3, short:'暖夜', zen:'#120709', mid:'#311419', hor:'#763625', fog:'#2d1616', key:'#ffb070', fill:'#ff7d42', aurora:0.0, lanterns:0.5, snow:0.65, sakura:0, dot:'#fb923c', accent:'#ff9848' },
-  { id:4, short:'樱雪', zen:'#140a22', mid:'#381a47', hor:'#ac5484', fog:'#321a3e', key:'#ffc6e6', fill:'#ff98c4', aurora:0.2, lanterns:0.35, snow:0.45, sakura:1.0, dot:'#f472b6', accent:'#ff7bc4' },
-  { id:5, short:'暮光', zen:'#141634', mid:'#5c2a53', hor:'#e57e49', fog:'#4e2a40', key:'#ffc27a', fill:'#ff8854', aurora:0.0, lanterns:0.3, snow:0.55, sakura:0.25, dot:'#f97316', accent:'#ffaa5e' },
-  { id:6, short:'霓虹', zen:'#050312', mid:'#190935', hor:'#491468', fog:'#170a2f', key:'#52f0ff', fill:'#e262ff', aurora:0.45, lanterns:0.15, snow:1.1, sakura:0, dot:'#c084fc', accent:'#38f2ff' },
-  { id:7, short:'圣诞', zen:'#081124', mid:'#1b2850', hor:'#465084', fog:'#1b2446', key:'#ffe394', fill:'#7ce6ff', aurora:0.65, lanterns:0.65, snow:0.9, sakura:0.25, dot:'#fde047', accent:'#ffd86b' },
+  { id:0, short:'极光', zen:'#020612', mid:'#071934', hor:'#124459', fog:'#08192c', key:'#9ee6ff', fill:'#ffba70', tint:'#bdd4ec', aurora:1.0, lanterns:0.16, snow:1.0, sakura:0, dot:'#34d399', accent:'#5ef2d6' },
+  { id:1, short:'飞雪', zen:'#081326', mid:'#193152', hor:'#54749c', fog:'#1b2f4d', key:'#e0f0ff', fill:'#9ec0e8', tint:'#d6e2f2', aurora:0.12, lanterns:0.0, snow:2.5, sakura:0, dot:'#93c5fd', accent:'#7dd3fc' },
+  { id:2, short:'天灯', zen:'#070716', mid:'#1a1234', hor:'#572a4a', fog:'#1b132e', key:'#ffc67e', fill:'#ff9652', tint:'#e6cdb8', aurora:0.18, lanterns:1.0, snow:0.45, sakura:0, dot:'#fbbf24', accent:'#ffbe55' },
+  { id:3, short:'暖夜', zen:'#110709', mid:'#2f1419', hor:'#733524', fog:'#2a1415', key:'#ffb070', fill:'#ff7c42', tint:'#e6c6b2', aurora:0.0, lanterns:0.5, snow:0.65, sakura:0, dot:'#fb923c', accent:'#ff9848' },
+  { id:4, short:'樱雪', zen:'#130a20', mid:'#361945', hor:'#a6507f', fog:'#2f183a', key:'#ffc6e6', fill:'#ff98c4', tint:'#e5c8de', aurora:0.18, lanterns:0.35, snow:0.45, sakura:1.0, dot:'#f472b6', accent:'#ff7bc4' },
+  { id:5, short:'暮光', zen:'#131532', mid:'#592850', hor:'#e27c47', fog:'#4a283d', key:'#ffc27a', fill:'#ff8854', tint:'#ebd0be', aurora:0.0, lanterns:0.3, snow:0.55, sakura:0.25, dot:'#f97316', accent:'#ffaa5e' },
+  { id:6, short:'霓虹', zen:'#050311', mid:'#190934', hor:'#471466', fog:'#170a2e', key:'#52f0ff', fill:'#e262ff', tint:'#c2c2eb', aurora:0.45, lanterns:0.15, snow:1.1, sakura:0, dot:'#c084fc', accent:'#38f2ff' },
+  { id:7, short:'圣诞', zen:'#081022', mid:'#1a264d', hor:'#434d80', fog:'#192242', key:'#ffe394', fill:'#7ce6ff', tint:'#dcdcf0', aurora:0.65, lanterns:0.65, snow:0.9, sakura:0.25, dot:'#fde047', accent:'#ffd86b' },
 ];
 
 const SONGS = [
@@ -317,8 +318,8 @@ const state = {
   effect: 0, brightness: 110, speed: 55, volume: 65,
   song: 0, playing: false, beatPulse: 0,
   paintColor: '#ffd166',
-  name: 'FOR YOU', msg: 'Merry Christmas!', page: 0, hasDoodle: false,
-  autoCam: true, activeView: 0, noteViz: new Float32Array(12),
+  name: 'FOR YOU', msg: 'Merry Christmas!', page: 0,
+  autoCam: true, activeView: 0,
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -339,7 +340,7 @@ function updateSkyBadge() {
   d.style.background = e.dot; d.style.boxShadow = `0 0 8px ${e.dot}`;
 }
 
-// ==================== 2. WEB BLUETOOTH & MUSIC BOX AUDIO ====================
+// ==================== 2. WEB BLUETOOTH & MUSIC BOX ====================
 let cmdChar = null, doodleChar = null;
 async function sendCmd(str) { if (!cmdChar) return; try { await cmdChar.writeValueWithoutResponse(new TextEncoder().encode(str)); } catch (_) {} }
 document.getElementById('btnBle').onclick = async () => {
@@ -375,7 +376,6 @@ function playChime(freq, gainScale = 1.0) {
     osc.start(now); osc.stop(now + 1.6);
   });
   state.beatPulse = 1.0;
-  state.noteViz[clamp(Math.floor((freq - 240) / 85), 0, 11)] = 1.0;
 }
 function startMusic() {
   state.playing = true; clearTimeout(seqT); seqIdx = 0; updateSkyBadge();
@@ -394,7 +394,7 @@ function stopMusic() { state.playing = false; clearTimeout(seqT); updateSkyBadge
 // ==================== 3. APPLE COLLAPSIBLE UI ====================
 const drawer = document.getElementById('drawer');
 let activeDrawer = null;
-const TITLES = { views:'视角', lights:'天象', music:'八音盒', oled:'商场巨幕' };
+const TITLES = { views:'视角', lights:'天象', music:'八音盒', oled:'OLED 贺卡' };
 function closeDrawer() {
   drawer.classList.remove('open');
   document.querySelectorAll('[data-drawer]').forEach(x => x.classList.remove('on'));
@@ -461,9 +461,8 @@ document.getElementById('btnStop').onclick = () => { stopMusic(); };
 document.getElementById('btnSendText').onclick = async () => {
   state.name = document.getElementById('inpName').value.trim() || 'FOR YOU';
   state.msg  = document.getElementById('inpMsg').value.trim()  || 'Merry Christmas!';
-  state.page = 0;
   await sendCmd('N:' + state.name); await sendCmd('M:' + state.msg);
-  toast('已投屏到商业街巨幕与 OLED');
+  toast('已同步实体树 OLED');
 };
 document.querySelectorAll('.pg-btn').forEach(b => b.onclick = () => { state.page = +b.dataset.p; sendCmd('G:' + state.page); });
 document.getElementById('btnSendWifi').onclick = async () => {
@@ -476,7 +475,7 @@ const dCan = document.getElementById('doodleCanvas'), dCtx = dCan.getContext('2d
 dCtx.fillStyle = '#000'; dCtx.fillRect(0, 0, 128, 64);
 let drawing = false;
 function dPt(e) { const r = dCan.getBoundingClientRect(), pt = e.touches ? e.touches[0] : e; return [Math.floor((pt.clientX - r.left)*128/r.width), Math.floor((pt.clientY - r.top)*64/r.height)]; }
-function dDraw(e) { const [x, y] = dPt(e); dCtx.fillStyle = '#67e8f9'; dCtx.fillRect(x-1, y-1, 3, 3); state.hasDoodle = true; state.page = 4; }
+function dDraw(e) { const [x, y] = dPt(e); dCtx.fillStyle = '#67e8f9'; dCtx.fillRect(x-1, y-1, 3, 3); }
 dCan.onmousedown = e => { drawing = true; dDraw(e); }; window.onmouseup = () => drawing = false;
 dCan.onmousemove = e => { if (drawing) dDraw(e); };
 dCan.ontouchstart = e => { e.preventDefault(); drawing = true; dDraw(e); };
@@ -490,18 +489,16 @@ document.querySelectorAll('.st-btn').forEach(b => b.onclick = () => {
   if (k === 'heart') { dCtx.beginPath(); dCtx.arc(54,24,12,Math.PI,0); dCtx.arc(74,24,12,Math.PI,0); dCtx.lineTo(64,52); dCtx.closePath(); dCtx.fill(); }
   else if (k === 'cat') { dCtx.strokeRect(44,22,40,32); dCtx.beginPath(); dCtx.moveTo(44,22); dCtx.lineTo(50,10); dCtx.lineTo(58,22); dCtx.stroke(); dCtx.beginPath(); dCtx.moveTo(84,22); dCtx.lineTo(78,10); dCtx.lineTo(70,22); dCtx.stroke(); dCtx.fillRect(54,32,4,4); dCtx.fillRect(70,32,4,4); }
   else { dCtx.beginPath(); dCtx.arc(64,44,15,0,Math.PI*2); dCtx.stroke(); dCtx.beginPath(); dCtx.arc(64,22,10,0,Math.PI*2); dCtx.stroke(); dCtx.fillRect(54,10,20,3); }
-  state.hasDoodle = true; state.page = 4;
 });
 document.getElementById('btnSendDoodle').onclick = async () => {
-  state.hasDoodle = true; state.page = 4;
-  if (!doodleChar) { toast('已投屏到商业街巨幕'); return; }
+  if (!doodleChar) { toast('连接蓝牙即可同步实体树 OLED'); return; }
   const img = dCtx.getImageData(0,0,128,64).data, buf = new Uint8Array(1024);
   for (let y=0;y<64;y++) for (let x=0;x<128;x++) { const i=(y*128+x)*4; if (img[i]+img[i+1]+img[i+2]>100) buf[y*16+(x>>3)] |= (0x80>>(x&7)); }
   for (let c=0;c<8;c++) { const pkt = new Uint8Array(129); pkt[0]=c; pkt.set(buf.subarray(c*128,(c+1)*128),1); await doodleChar.writeValueWithoutResponse(pkt); await new Promise(r=>setTimeout(r,25)); }
   toast('已同步实体树 OLED');
 };
 
-// ==================== 4. RENDERER + HDR DUAL-BLOOM PIPELINE ====================
+// ==================== 4. FILM-GRADE RENDERER + HDR DUAL-BLOOM PIPELINE ====================
 const canvas = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -518,10 +515,10 @@ pmrem.dispose();
 
 const scene = new THREE.Scene();
 scene.environment = studioEnv;
-scene.environmentIntensity = 0.45;
-scene.fog = new THREE.FogExp2(0x091c30, 0.0072);
+scene.environmentIntensity = 0.56;
+scene.fog = new THREE.FogExp2(0x08192c, 0.0115);
 
-const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.4, 420);
+const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.2, 340);
 
 const VS_Q = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 const BloomPipe = {
@@ -537,7 +534,7 @@ const BloomPipe = {
         void main(){
           vec3 c = min(max(texture2D(tIn, vUv).rgb, vec3(0.0)), vec3(12.0));
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-          gl_FragColor = vec4(c * smoothstep(uThresh, uThresh + 0.52, l), 1.0);
+          gl_FragColor = vec4(c * smoothstep(uThresh, uThresh + 0.54, l), 1.0);
         }`
     });
     this.matBlur = new THREE.ShaderMaterial({
@@ -551,13 +548,13 @@ const BloomPipe = {
         }`
     });
     this.matFinal = new THREE.ShaderMaterial({
-      uniforms: { tScene:{value:null}, tB1:{value:null}, tB2:{value:null}, uAmt:{value:0.50} }, depthTest:false, depthWrite:false, vertexShader:VS_Q,
+      uniforms: { tScene:{value:null}, tB1:{value:null}, tB2:{value:null}, uAmt:{value:0.48} }, depthTest:false, depthWrite:false, vertexShader:VS_Q,
       fragmentShader: `uniform sampler2D tScene, tB1, tB2; uniform float uAmt; varying vec2 vUv;
         void main(){
           vec3 sc = min(max(texture2D(tScene, vUv).rgb, vec3(0.0)), vec3(16.0));
-          vec3 col = sc + (texture2D(tB1, vUv).rgb * 0.60 + texture2D(tB2, vUv).rgb * 0.80) * uAmt;
+          vec3 col = sc + (texture2D(tB1, vUv).rgb * 0.58 + texture2D(tB2, vUv).rgb * 0.78) * uAmt;
           float d = length((vUv - 0.5) * vec2(1.18, 1.0));
-          col *= 1.0 - 0.28 * smoothstep(0.45, 1.05, d);
+          col *= 1.0 - 0.30 * smoothstep(0.44, 1.05, d);
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -602,7 +599,7 @@ const BloomPipe = {
 };
 BloomPipe.init();
 
-// ==================== 5. SEAMLESS SKY DOME + PINPOINT STARS + 3D AURORA + LIGHTING ====================
+// ==================== 5. SEAMLESS MAKOTO SHINKAI SKY + PINPOINT STARS + 3D AURORA ====================
 const skyUniforms = {
   uZen: { value: new THREE.Color(EFFECTS[0].zen) },
   uMid: { value: new THREE.Color(EFFECTS[0].mid) },
@@ -610,7 +607,7 @@ const skyUniforms = {
   uTime: { value: 0 },
 };
 scene.add(new THREE.Mesh(
-  new THREE.SphereGeometry(260, 36, 24),
+  new THREE.SphereGeometry(220, 36, 24),
   new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: skyUniforms,
     vertexShader: 'varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -618,7 +615,7 @@ scene.add(new THREE.Mesh(
       float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       void main(){
         float y = vD.y;
-        vec3 c = mix(uZen * 0.85, uHor, smoothstep(-0.35, 0.06, y));
+        vec3 c = mix(uZen * 0.82, uHor, smoothstep(-0.36, 0.06, y));
         c = mix(c, uMid, smoothstep(0.04, 0.34, y));
         c = mix(c, uZen, smoothstep(0.30, 0.85, y));
         if (y > 0.02) {
@@ -642,13 +639,13 @@ const auroraMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: auroraUniforms,
   vertexShader: `uniform float uTime; varying vec2 vUv;
     void main(){ vUv=uv; vec3 p=position;
-      p.z += sin(p.x * 0.04 + uTime * 0.5) * 9.0 + cos(p.x * 0.08 - uTime * 0.3) * 3.5;
-      p.y += sin(p.x * 0.025 + uTime * 0.38) * 3.0;
+      p.z += sin(p.x * 0.05 + uTime * 0.5) * 7.0 + cos(p.x * 0.10 - uTime * 0.3) * 2.5;
+      p.y += sin(p.x * 0.03 + uTime * 0.38) * 2.4;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
     }`,
   fragmentShader: `uniform float uTime, uAlpha; varying vec2 vUv;
     void main(){
-      float rays = pow(sin(vUv.x * 44.0 - uTime * 1.2) * 0.5 + 0.5, 2.4);
+      float rays = pow(sin(vUv.x * 42.0 - uTime * 1.2) * 0.5 + 0.5, 2.4);
       float vf = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.14, vUv.y);
       float ef = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
       vec3 col = mix(vec3(0.08, 1.15, 0.80), vec3(0.58, 0.34, 1.18), vUv.y);
@@ -657,482 +654,383 @@ const auroraMat = new THREE.ShaderMaterial({
     }`
 });
 for (let i = 0; i < 2; i++) {
-  const r = new THREE.Mesh(new THREE.PlaneGeometry(220, 38, 56, 4), auroraMat);
-  r.position.set(i * 14 - 7, 46 + i * 10, -82 - i * 20);
+  const r = new THREE.Mesh(new THREE.PlaneGeometry(180, 32, 56, 4), auroraMat);
+  r.position.set(i * 12 - 6, 36 + i * 8, -68 - i * 16);
   r.rotation.y = i ? -0.18 : 0.14;
   scene.add(r);
 }
 
-const hemiLight = new THREE.HemisphereLight(0x7ca4d8, 0x161d30, 0.72);
+const hemiLight = new THREE.HemisphereLight(0x88b4e8, 0x161c2e, 0.76);
 scene.add(hemiLight);
 const keyLight = new THREE.DirectionalLight(0x9ee6ff, 1.55);
-keyLight.position.set(42, 68, 46);
+keyLight.position.set(28, 44, 30);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
-keyLight.shadow.camera.left = -56; keyLight.shadow.camera.right = 56;
-keyLight.shadow.camera.top = 56; keyLight.shadow.camera.bottom = -56;
-keyLight.shadow.near = 10; keyLight.shadow.far = 180;
-keyLight.shadow.bias = -0.0005;
+keyLight.shadow.camera.left = -36; keyLight.shadow.camera.right = 36;
+keyLight.shadow.camera.top = 36; keyLight.shadow.camera.bottom = -36;
+keyLight.shadow.near = 6; keyLight.shadow.far = 130;
+keyLight.shadow.bias = -0.00045;
 scene.add(keyLight);
-const warmFill = new THREE.DirectionalLight(0xffba70, 0.75);
-warmFill.position.set(-48, 28, -42);
+const warmFill = new THREE.DirectionalLight(0xffba70, 0.88);
+warmFill.position.set(-28, 18, -24);
 scene.add(warmFill);
 
-// ==================== 6. EXPANSIVE SNOWY VALLEY + FULL-SCALE STUDIO GLB WINTER TOWN ====================
-// 13 x 11 Full City Blocks (TILE = 5.0 -> 65m x 55m core town + surrounding snowy alpine hills & evergreen forests!)
-const TILE = 5.0;
-const COLS = 13, ROWS = 11;
-const gx = c => (c - (COLS - 1) / 2) * TILE;
-const gz = r => (r - (ROWS - 1) / 2) * TILE;
+// ==================== 6. FULL 4-QUARTER HAND-PAINTED ANIME DISTRICT + WET STREETS + OTARU CANAL ====================
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
 
-const townGroup = new THREE.Group();
-scene.add(townGroup);
-
-// Seamless Snowy Alpine Terrain Ground + Gentle Rolling Perimeter Hills (feels like a REAL full town, never floating in void!)
-const snowTex = (() => {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-  const g = c.getContext('2d');
-  g.fillStyle = '#d7e4f4'; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 1800; i++) {
-    g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.22)' : 'rgba(155,185,220,0.16)';
-    g.beginPath(); g.arc(rnd()*512, rnd()*512, 2 + rnd()*10, 0, Math.PI*2); g.fill();
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 16);
-  return t;
-})();
-const terrainGeo = new THREE.PlaneGeometry(320, 320, 64, 64);
-terrainGeo.rotateX(-Math.PI / 2);
-const tPos = terrainGeo.attributes.position;
-for (let i = 0; i < tPos.count; i++) {
-  const x = tPos.getX(i), z = tPos.getZ(i);
-  // Keep town plateau perfectly flat (|x|<38, |z|<34), then rise gently into snowy alpine hills!
-  const dx = Math.max(0, Math.abs(x) - 38), dz = Math.max(0, Math.abs(z) - 34);
-  const d = Math.hypot(dx, dz);
-  if (d > 0) {
-    const hill = Math.min(26, Math.pow(d * 0.14, 1.55) * (0.65 + 0.35 * Math.sin(x * 0.05) * Math.cos(z * 0.05)));
-    tPos.setY(i, hill - 0.08);
-  } else {
-    tPos.setY(i, -0.04);
-  }
-}
-terrainGeo.computeVertexNormals();
-const terrain = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ map: snowTex, roughness: 0.85, metalness: 0.04 }));
-terrain.receiveShadow = true;
-townGroup.add(terrain);
-
-// Live Downtown Holiday LED Billboard (integrated seamlessly on the Central Plaza Commercial Tower!)
-const screenCan = document.createElement('canvas'); screenCan.width = 512; screenCan.height = 256;
-const sCtx = screenCan.getContext('2d');
-const screenTex = new THREE.CanvasTexture(screenCan); screenTex.colorSpace = THREE.SRGBColorSpace;
-const screenUniforms = { tMedia: { value: screenTex }, uTime: { value: 0 }, uAccent: { value: new THREE.Color(EFFECTS[0].accent) } };
-const screenMat = new THREE.ShaderMaterial({
-  uniforms: screenUniforms, side: THREE.DoubleSide,
-  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tMedia; uniform float uTime; uniform vec3 uAccent; varying vec2 vUv;
+// High-Res 1024x1024 Hand-Painted Wet Japanese Streetscape + Snowy Sidewalks + Otaru Canal Ground!
+// Ground spans 58 x 54 units, surrounded by shimmering dark mirror winter water & snowy distant shoreline!
+const GROUND_W = 58, GROUND_D = 54;
+const waterUniforms = { uTime: { value: 0 }, uCol: { value: new THREE.Color(0x0b1f36) }, uGlow: { value: new THREE.Color(0xffbd68) } };
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: waterUniforms,
+  vertexShader: 'varying vec3 vWP; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }',
+  fragmentShader: `uniform float uTime; uniform vec3 uCol, uGlow; varying vec3 vWP;
     void main(){
-      vec3 tex = texture2D(tMedia, vUv).rgb;
-      vec2 g = fract(vUv * vec2(128.0, 64.0));
-      float dotM = smoothstep(0.08,0.25,g.x)*smoothstep(0.92,0.75,g.x)*smoothstep(0.08,0.25,g.y)*smoothstep(0.92,0.75,g.y);
-      float sweep = exp(-pow(fract(vUv.x - uTime*0.14)-0.5,2.0)*75.0)*0.24;
-      vec3 col = tex * mix(0.84, 1.24, dotM) * 1.48 + uAccent * sweep;
-      gl_FragColor = vec4(col, 1.0);
+      float w1 = sin(vWP.x * 0.7 + uTime * 1.1) * cos(vWP.z * 0.65 - uTime * 0.85);
+      float w2 = sin((vWP.x + vWP.z) * 1.4 - uTime * 1.6);
+      float rip = 0.5 + 0.5 * (w1 * 0.6 + w2 * 0.4);
+      // Warm amber canal shimmer near the town embankment!
+      float nearTown = exp(-max(0.0, length(vWP.xz) - 24.0) * 0.075);
+      vec3 c = uCol * (0.72 + 0.35 * rip) + uGlow * nearTown * pow(rip, 4.0) * 0.58;
+      float farFade = smoothstep(110.0, 42.0, length(vWP.xz));
+      gl_FragColor = vec4(mix(uCol * 0.35, c, farFade), 1.0);
     }`
 });
+const canalSea = new THREE.Mesh(new THREE.CircleGeometry(130, 64), waterMat);
+canalSea.rotation.x = -Math.PI / 2; canalSea.position.y = -0.68;
+worldGroup.add(canalSea);
 
-// ==================== 7. LOAD COHESIVE STUDIO CC0 GLB ASSETS (KENNEY + FOX + STORK) ====================
-const KEN = 'https://cdn.jsdelivr.net/gh/shorepine/kenney@main/3d/';
+// Beveled Stone Embankment Island + Hand-Painted Wet Japanese Crossroads & Sidewalks!
+function buildDistrictBase() {
+  const CW = 1024, CH = 960;
+  const colC = document.createElement('canvas'); colC.width = CW; colC.height = CH;
+  const g = colC.getContext('2d');
+  const rghC = document.createElement('canvas'); rghC.width = CW; rghC.height = CH;
+  const rg = rghC.getContext('2d');
+  const emC = document.createElement('canvas'); emC.width = CW; emC.height = CH;
+  const eg = emC.getContext('2d');
+
+  const tx = x => (x + GROUND_W/2) / GROUND_W * CW;
+  const tz = z => (z + GROUND_D/2) / GROUND_D * CH;
+
+  // Base: painterly twilight snowy Japanese stone promenade
+  g.fillStyle = '#c8d6e8'; g.fillRect(0, 0, CW, CH);
+  rg.fillStyle = '#c8c8c8'; rg.fillRect(0, 0, CW, CH);
+  eg.fillStyle = '#000'; eg.fillRect(0, 0, CW, CH);
+
+  // Subtle snow drifts & stone tiles
+  for (let i = 0; i < 2400; i++) {
+    g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.22)' : 'rgba(130,158,194,0.18)';
+    g.beginPath(); g.arc(rnd()*CW, rnd()*CH, 2 + rnd()*10, 0, Math.PI*2); g.fill();
+  }
+
+  // Wide Dark Wet Japanese Asphalt Crossroads + Outer Waterfront Promenade Avenue!
+  function drawRoad(x0, z0, x1, z1, w) {
+    // Sidewalk stone curb
+    g.strokeStyle = '#6c7a8e'; g.lineWidth = w + 18; g.lineCap = 'square';
+    g.beginPath(); g.moveTo(tx(x0), tz(z0)); g.lineTo(tx(x1), tz(z1)); g.stroke();
+    // Dark wet twilight asphalt
+    g.strokeStyle = '#1f2634'; g.lineWidth = w;
+    g.beginPath(); g.moveTo(tx(x0), tz(z0)); g.lineTo(tx(x1), tz(z1)); g.stroke();
+    // Glossy wet-puddle roughness so streetlamps & shop neons reflect cleanly!
+    rg.strokeStyle = '#303030'; rg.lineWidth = w * 0.9;
+    rg.beginPath(); rg.moveTo(tx(x0), tz(z0)); rg.lineTo(tx(x1), tz(z1)); rg.stroke();
+    // Crisp Japanese amber center dashed line
+    g.save(); g.strokeStyle = 'rgba(242,196,102,0.78)'; g.lineWidth = 3; g.setLineDash([14, 14]);
+    g.beginPath(); g.moveTo(tx(x0), tz(z0)); g.lineTo(tx(x1), tz(z1)); g.stroke(); g.restore();
+  }
+
+  // Grand Cross Avenues separating the 4 Hand-Painted LittlestTokyo Quarters!
+  drawRoad(-29,  0,  29,  0, 108); // Main East-West Streetcar Avenue
+  drawRoad(  0,-27,   0, 27, 108); // Main North-South Commercial Avenue
+  // Perimeter Waterfront Lanes
+  drawRoad(-26,-23,  26,-23, 56);
+  drawRoad(-26, 23,  26, 23, 56);
+  drawRoad(-25,-23, -25, 23, 56);
+  drawRoad( 25,-23,  25, 23, 56);
+
+  // Central Starlight Crossroads Plaza (paved stone circle with crisp Japanese zebra crosswalks!)
+  g.fillStyle = '#242c3c'; g.beginPath(); g.arc(tx(0), tz(0), 102, 0, Math.PI*2); g.fill();
+  g.strokeStyle = 'rgba(245,212,135,0.45)'; g.lineWidth = 3; g.beginPath(); g.arc(tx(0), tz(0), 84, 0, Math.PI*2); g.stroke();
+  rg.fillStyle = '#262626'; rg.beginPath(); rg.arc(tx(0), tz(0), 100, 0, Math.PI*2); rg.fill();
+
+  // Crisp White Japanese Crosswalk Stripes at all 4 approaches to Central Square!
+  g.fillStyle = 'rgba(235,242,252,0.82)';
+  for (let k = -4; k <= 4; k++) {
+    g.fillRect(tx(0) + k*10 - 3, tz(-7.2), 6, 28);
+    g.fillRect(tx(0) + k*10 - 3, tz( 5.6), 6, 28);
+    g.fillRect(tx(-7.6), tz(0) + k*10 - 3, 28, 6);
+    g.fillRect(tx( 5.8), tz(0) + k*10 - 3, 28, 6);
+  }
+
+  // Warm Golden Streetlamp & Shopfront Wet-Asphalt Reflection Pools (natural soft glow!)
+  eg.globalCompositeOperation = 'lighter';
+  const pools = [
+    [0,0,90,'rgba(255,204,112,0.34)'], [-12,4,65,'rgba(255,180,96,0.26)'], [12,-4,65,'rgba(255,180,96,0.26)'],
+    [-12,-4,60,'rgba(110,210,255,0.20)'], [12,4,65,'rgba(255,165,120,0.24)'],
+    [0,15,58,'rgba(255,190,104,0.24)'], [0,-15,58,'rgba(120,210,255,0.20)']
+  ];
+  pools.forEach(([x, z, r, col]) => {
+    const gr = eg.createRadialGradient(tx(x), tz(z), 2, tx(x), tz(z), r);
+    gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    eg.fillStyle = gr; eg.beginPath(); eg.arc(tx(x), tz(z), r, 0, Math.PI*2); eg.fill();
+  });
+
+  const colTex = new THREE.CanvasTexture(colC); colTex.colorSpace = THREE.SRGBColorSpace; colTex.anisotropy = 8;
+  const rghTex = new THREE.CanvasTexture(rghC);
+  const emTex  = new THREE.CanvasTexture(emC); emTex.colorSpace = THREE.SRGBColorSpace;
+
+  // Stone Canal Embankment Wall + Top Street Deck
+  const emb = new THREE.Mesh(
+    new THREE.BoxGeometry(GROUND_W + 0.6, 1.35, GROUND_D + 0.6),
+    new THREE.MeshStandardMaterial({ color: 0x2c3444, roughness: 0.78 })
+  );
+  emb.position.y = -0.72; emb.receiveShadow = true; worldGroup.add(emb);
+  const deck = new THREE.Mesh(
+    new THREE.PlaneGeometry(GROUND_W, GROUND_D),
+    new THREE.MeshStandardMaterial({ map: colTex, roughnessMap: rghTex, roughness: 0.85, metalness: 0.16, emissive: 0xffffff, emissiveMap: emTex, emissiveIntensity: 0.9 })
+  );
+  deck.rotation.x = -Math.PI / 2; deck.position.y = -0.02; deck.receiveShadow = true;
+  worldGroup.add(deck);
+
+  // Two Charming Warm-Lit Arched Timber Canal Footbridges on the South & East Waterfront!
+  const woodM = new THREE.MeshStandardMaterial({ color: 0x5c3c28, roughness: 0.68 });
+  const brassM = new THREE.MeshStandardMaterial({ color: 0xe6be68, roughness: 0.25, metalness: 0.88 });
+  const lampOrbM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.65, 0.78) });
+
+  function addCanalBridge(x, z, rotY) {
+    const b = new THREE.Group(); b.position.set(x, -0.05, z); b.rotation.y = rotY;
+    const span = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.28, 10.5), woodM);
+    span.position.y = 0.2; span.castShadow = true; b.add(span);
+    for (const sx of [-2.05, 2.05]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 10.5), woodM);
+      rail.position.set(sx, 0.72, 0); b.add(rail);
+      for (const sz of [-4.6, 0, 4.6]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.45, 0.24), woodM);
+        post.position.set(sx, 0.92, sz); b.add(post);
+        if (sz !== 0) {
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 8), lampOrbM);
+          orb.position.set(sx, 1.75, sz); b.add(orb);
+        }
+      }
+    }
+    worldGroup.add(b);
+  }
+  addCanalBridge(0, GROUND_D/2 + 4.8, 0);
+  addCanalBridge(GROUND_W/2 + 4.8, 0, Math.PI / 2);
+
+  // Vintage Japanese Streetlamps lining all 4 avenues & waterfront promenade!
+  const ironM = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.45, metalness: 0.75 });
+  const lampSpots = [
+    [-4.2, -14], [4.2, -14], [-4.2, 14], [4.2, 14],
+    [-14, -4.2], [-14, 4.2], [14, -4.2], [14, 4.2],
+    [-24, -12], [-24, 12], [24, -12], [24, 12],
+    [-12, 24], [12, 24], [-12, -24], [12, -24]
+  ];
+  lampSpots.forEach(([lx, lz]) => {
+    const lg = new THREE.Group(); lg.position.set(lx, 0, lz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.6, 6), ironM); pole.position.y = 1.8; lg.add(pole);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.26, 6), brassM); cap.position.y = 3.85; lg.add(cap);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 8), lampOrbM); orb.position.y = 3.58; lg.add(orb);
+    worldGroup.add(lg);
+  });
+
+  // Warm atmospheric PointLights bathing each street corridor & canal waterfront!
+  [
+    [  0, 4.8,   0, 0xffcc70, 32, 24],
+    [-14, 4.2,   0, 0xffb866, 22, 20], [ 14, 4.2,   0, 0xffb866, 22, 20],
+    [  0, 4.2, -14, 0x82dcff, 20, 20], [  0, 4.2,  14, 0xffb868, 22, 20],
+    [-14, 4.5, -13, 0xffbe68, 18, 18], [ 14, 4.5, -13, 0xffbe68, 18, 18],
+    [-14, 4.5,  13, 0xffbe68, 18, 18], [ 14, 4.5,  13, 0xffbe68, 18, 18],
+  ].forEach(([x,y,z,col,inten,dist]) => {
+    const l = new THREE.PointLight(col, inten, dist, 1.55); l.position.set(x, y, z); worldGroup.add(l);
+  });
+}
+buildDistrictBase();
+
+// Central Starlight Square Sculpted Christmas Tree (at the 4-quarter crossroads!)
+function buildHeroChristmasTree() {
+  const g = new THREE.Group();
+  const pineM = [
+    new THREE.MeshStandardMaterial({ color: 0x0e3b2a, roughness: 0.76 }),
+    new THREE.MeshStandardMaterial({ color: 0x17523b, roughness: 0.72 }),
+  ];
+  const snowM = new THREE.MeshStandardMaterial({ color: 0xedf5ff, roughness: 0.62 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.7, 0.55, 24), new THREE.MeshStandardMaterial({ color: 0x343e52, roughness: 0.72 }));
+  base.position.y = 0.28; base.receiveShadow = true; g.add(base);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(2.45, 0.12, 8, 28), new THREE.MeshStandardMaterial({ color: 0xe6be68, metalness: 0.88, roughness: 0.22 }));
+  rim.rotation.x = Math.PI/2; rim.position.y = 0.55; g.add(rim);
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.40, 2.0, 8), new THREE.MeshStandardMaterial({ color: 0x452d20 }));
+  tr.position.y = 1.4; g.add(tr);
+
+  for (let t = 0; t < 8; t++) {
+    const f = t / 7, y = 1.6 + f * 5.6, rad = lerp(2.45, 0.34, Math.pow(f, 0.86));
+    const core = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.84, lerp(1.3, 0.65, f), 10), pineM[t % 2]);
+    core.position.y = y + 0.16; core.castShadow = true; g.add(core);
+    const nf = Math.max(5, Math.round(lerp(12, 5, f)));
+    for (let k = 0; k < nf; k++) {
+      const a = (k / nf) * Math.PI * 2 + t * 0.6;
+      const fr = new THREE.Mesh(new THREE.ConeGeometry(lerp(0.55, 0.18, f), rad * 0.72, 5), pineM[(t+k)%2]);
+      fr.position.set(Math.cos(a)*rad*0.44, y - 0.05, Math.sin(a)*rad*0.44);
+      fr.rotation.order = 'YXZ'; fr.rotation.y = -a; fr.rotation.z = -Math.PI * 0.36; g.add(fr);
+      const sn = new THREE.Mesh(new THREE.SphereGeometry(lerp(0.22, 0.08, f), 6, 5), snowM);
+      sn.scale.set(1.3, 0.45, 1.1);
+      sn.position.set(Math.cos(a)*rad*0.82, y - 0.03, Math.sin(a)*rad*0.82); g.add(sn);
+    }
+  }
+  const fInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 7, 7), new THREE.MeshBasicMaterial({ color: 0xffffff }), 130);
+  const m = new THREE.Matrix4(), c = new THREE.Color();
+  for (let i = 0; i < 130; i++) {
+    const f = i / 129, y = 1.5 + f * 5.8, r = lerp(2.38, 0.24, Math.pow(f, 0.86)) + 0.08, a = f * Math.PI * 14;
+    m.makeTranslation(Math.cos(a)*r, y, Math.sin(a)*r);
+    fInst.setMatrixAt(i, m); fInst.setColorAt(i, c.setRGB(1.75, 1.35, 0.55));
+  }
+  fInst.instanceMatrix.needsUpdate = true; g.add(fInst);
+  const om = [0xd92638, 0xf2c94c, 0x2f80ed, 0xf8fafc].map(hx => new THREE.MeshStandardMaterial({ color: hx, roughness: 0.14, metalness: 0.88 }));
+  for (let i = 0; i < 28; i++) {
+    const f = 0.07 + (i/28)*0.84, y = 1.6 + f*5.6, r = lerp(2.32, 0.34, f) + 0.06, a = i * 2.4;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), om[i % 4]);
+    b.position.set(Math.cos(a)*r, y, Math.sin(a)*r); g.add(b);
+  }
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.48, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.9, 0.82) }));
+  star.position.y = 8.15; g.add(star);
+  return { group: g, fInst, star };
+}
+const plazaTree = buildHeroChristmasTree();
+worldGroup.add(plazaTree.group);
+
+// Continuous Closed-Loop Winding Streetcar Track encircling the 4 Hand-Painted Anime Quarters!
+const tramPts = [
+  [-24.8, -22.8], [0, -23.2], [24.8, -22.8], [25.2, 0], [24.8, 22.8], [0, 23.2], [-24.8, 22.8], [-25.2, 0]
+].map(([x, z]) => new THREE.Vector3(x, 0.04, z));
+const tramCurve = new THREE.CatmullRomCurve3(tramPts, true, 'catmullrom', 0.25);
+const railM = new THREE.MeshStandardMaterial({ color: 0xaab8cc, metalness: 0.88, roughness: 0.28 });
+{
+  const rL = [], rR = [], upV = new THREE.Vector3(0,1,0), sV = new THREE.Vector3(), tV = new THREE.Vector3();
+  for (let i = 0; i < 160; i++) {
+    const u = i/160, p = tramCurve.getPointAt(u); tramCurve.getTangentAt(u, tV).normalize(); sV.crossVectors(upV, tV).normalize();
+    rL.push(new THREE.Vector3(p.x + sV.x*0.52, 0.05, p.z + sV.z*0.52));
+    rR.push(new THREE.Vector3(p.x - sV.x*0.52, 0.05, p.z - sV.z*0.52));
+  }
+  worldGroup.add(
+    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rL, true), 160, 0.045, 5, true), railM),
+    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rR, true), 160, 0.045, 5, true), railM)
+  );
+}
+
+// Painterly Vintage Green & Cream Anime Streetcar (matching LittlestTokyo's exact streetcar palette!)
+function buildAnimeTram() {
+  const g = new THREE.Group();
+  const mint = new THREE.MeshStandardMaterial({ color: 0x2c6e58, roughness: 0.45, metalness: 0.25 });
+  const crm  = new THREE.MeshStandardMaterial({ color: 0xebdcb8, roughness: 0.50 });
+  const winM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 1.30, 0.62) });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xe6be68, metalness: 0.85, roughness: 0.25 });
+  const low = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.85, 5.2), mint); low.position.y = 0.72; low.castShadow = true; g.add(low);
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(1.80, 0.10, 5.25), brass); belt.position.y = 1.15; g.add(belt);
+  const up  = new THREE.Mesh(new THREE.BoxGeometry(1.70, 1.05, 5.05), crm); up.position.y = 1.68; up.castShadow = true; g.add(up);
+  for (let k = -1.6; k <= 1.6; k += 1.05) {
+    const ws = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.62, 0.75), winM); ws.position.set(0, 1.72, k); g.add(ws);
+  }
+  const we = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.62, 5.12), winM); we.position.y = 1.72; g.add(we);
+  const rf = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.28, 4.9), new THREE.MeshStandardMaterial({ color: 0xcbd8ea, roughness: 0.55 })); rf.position.y = 2.34; g.add(rf);
+  const hl = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.4) })); hl.position.set(0, 0.85, 2.64); g.add(hl);
+  const tl = new THREE.PointLight(0xffcf78, 12, 14, 1.6); tl.position.set(0, 1.6, 1.2); g.add(tl);
+  worldGroup.add(g); return g;
+}
+const trams = [{ mesh: buildAnimeTram(), u: 0.08 }, { mesh: buildAnimeTram(), u: 0.58 }];
+
+// ==================== 7. LOAD MASTERPIECE LITTLEST TOKYO GLB INTO 4 DISTINCT ANIME QUARTERS! ====================
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
 const gltfLoader = new GLTFLoader();
+gltfLoader.setDRACOLoader(draco);
+
+const mixers = [];
+const districtMats = [];
+const actors = { fox: null, foxActions: {}, foxCur: null, stork: null };
 const ldFill = document.getElementById('ldFill');
 
-const MANIFEST = {
-  // Real modular asphalt roads & vintage streetlamps
-  roadStraight:   KEN + 'city-roads/road-straight.glb',
-  roadCross:      KEN + 'city-roads/road-crossroad.glb',
-  roadT:          KEN + 'city-roads/road-intersection.glb',
-  roadBend:       KEN + 'city-roads/road-bend.glb',
-  roadCrossing:   KEN + 'city-roads/road-crossing.glb',
-  roadRound:      KEN + 'city-roads/road-roundabout.glb',
-  lampCurved:     KEN + 'city-roads/light-curved.glb',
-  lampDouble:     KEN + 'city-roads/light-curved-double.glb',
-  // Commercial downtown buildings & skyscrapers
-  comA: KEN + 'city-commercial/building-a.glb',
-  comB: KEN + 'city-commercial/building-b.glb',
-  comC: KEN + 'city-commercial/building-c.glb',
-  comD: KEN + 'city-commercial/building-d.glb',
-  comE: KEN + 'city-commercial/building-e.glb',
-  comF: KEN + 'city-commercial/building-f.glb',
-  comG: KEN + 'city-commercial/building-g.glb',
-  comH: KEN + 'city-commercial/building-h.glb',
-  skyA: KEN + 'city-commercial/building-skyscraper-a.glb',
-  skyB: KEN + 'city-commercial/building-skyscraper-b.glb',
-  // Cozy suburban winter residential houses
-  subA: KEN + 'city-suburban/building-type-a.glb',
-  subB: KEN + 'city-suburban/building-type-b.glb',
-  subC: KEN + 'city-suburban/building-type-c.glb',
-  subD: KEN + 'city-suburban/building-type-d.glb',
-  subE: KEN + 'city-suburban/building-type-e.glb',
-  subF: KEN + 'city-suburban/building-type-f.glb',
-  subG: KEN + 'city-suburban/building-type-g.glb',
-  subH: KEN + 'city-suburban/building-type-h.glb',
-  // Holiday Christmas magic
-  treeDec:  KEN + 'holiday/tree-decorated-snow.glb',
-  treeSnA:  KEN + 'holiday/tree-snow-a.glb',
-  treeSnB:  KEN + 'holiday/tree-snow-b.glb',
-  treeSnC:  KEN + 'holiday/tree-snow-c.glb',
-  snowman:  KEN + 'holiday/snowman-hat.glb',
-  reindeer: KEN + 'holiday/reindeer.glb',
-  presentA: KEN + 'holiday/present-a-cube.glb',
-  presentB: KEN + 'holiday/present-b-rectangle.glb',
-  bench:    KEN + 'holiday/bench.glb',
-  // Classic vintage tram + street traffic cars
-  tramClassic: KEN + 'train/train-tram-classic.glb',
-  tramRound:   KEN + 'train/train-tram-round.glb',
-  carTaxi:     KEN + 'car/taxi.glb',
-  carVan:      KEN + 'car/van.glb',
-  carTruck:    KEN + 'car/truck.glb',
-};
+gltfLoader.load(
+  'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/LittlestTokyo.glb',
+  gltf => {
+    // Place 4 Distinct Terraced Hand-Painted Anime City Quarters around the Grand Starlight Crossroads!
+    // Each quarter is rotated to show a DIFFERENT hand-painted facade toward the central boulevard,
+    // and duplicate giant rooftop Maneki-neko cats are cleanly hidden on quarters 2-4!
+    const quarters = [
+      { x: -12.6, z: -12.2, rot:  0.00, sc: 0.0255, tint: 0xffffff, keepCat: true,  phase: 0.0 }, // NW Hero Quarter (Iconic Maneki-neko!)
+      { x:  12.6, z: -12.2, rot: -Math.PI/2, sc: 0.0242, tint: 0xf4e4d6, keepCat: false, phase: 3.2 }, // NE Boulevard Quarter (Fox St. & awnings!)
+      { x: -12.6, z:  12.0, rot:  Math.PI/2, sc: 0.0235, tint: 0xe2ecfa, keepCat: false, phase: 6.4 }, // SW Canal Quarter (Red-tiled alley & Sushi!)
+      { x:  12.6, z:  12.0, rot:  Math.PI,   sc: 0.0246, tint: 0xf0e8f4, keepCat: false, phase: 9.6 }, // SE Waterfront Quarter (Brick corner & shutters!)
+    ];
 
-const prototypes = {};
-const mixers = [];
-const actors = { fox: null, foxActions: {}, foxCur: null, stork: null, trams: [], cars: [], plazaStar: null, plazaFairy: null };
+    quarters.forEach((q, qi) => {
+      const clone = (qi === 0) ? gltf.scene : SkeletonUtils.clone(gltf.scene);
+      clone.scale.setScalar(q.sc);
+      const box = new THREE.Box3().setFromObject(clone);
+      const ctr = box.getCenter(new THREE.Vector3());
+      const wrap = new THREE.Group();
+      clone.position.set(-ctr.x, -box.min.y, -ctr.z);
+      wrap.add(clone);
+      wrap.position.set(q.x, -0.02, q.z);
+      wrap.rotation.y = q.rot;
 
-// Helper: normalize a loaded GLB prototype so its bottom sits flush at y=0 and XZ is centered!
-function prepProto(sceneObj, targetWidth, isBuilding = false, isLamp = false) {
-  const root = new THREE.Group();
-  const clone = sceneObj;
-  const box = new THREE.Box3().setFromObject(clone);
-  const sz = box.getSize(new THREE.Vector3());
-  const ctr = box.getCenter(new THREE.Vector3());
-  const maxXZ = Math.max(sz.x, sz.z, 0.001);
-  const sc = targetWidth ? (targetWidth / maxXZ) : 1.0;
-  clone.scale.setScalar(sc);
-  clone.position.set(-ctr.x * sc, -box.min.y * sc, -ctr.z * sc);
+      // Clone materials so each quarter has cohesive twilight grading + hide duplicate rooftop cat on non-hero quarters!
+      const qTint = new THREE.Color(q.tint);
+      clone.traverse(o => {
+        if (!o.isMesh) return;
+        // On quarters 2-4, gently hide the iconic giant rooftop Maneki-neko cat (highest Y landmark mesh) so only 1 exists!
+        if (!q.keepCat) {
+          const nm = (o.name || '').toLowerCase();
+          if (nm.includes('cat') || nm.includes('neko') || nm.includes('maneki')) { o.visible = false; return; }
+          o.geometry.computeBoundingBox();
+          const b = o.geometry.boundingBox;
+          if (b && b.max.y > 260) { o.visible = false; return; }
+        }
+        o.castShadow = true; o.receiveShadow = true;
+        if (o.material) {
+          const m = o.material.clone();
+          m.userData.baseColor = (m.color ? m.color.clone() : new THREE.Color(1,1,1)).multiply(qTint);
+          o.material = m;
+          districtMats.push(m);
+        }
+      });
 
-  clone.traverse(o => {
-    if (!o.isMesh || !o.material) return;
-    o.castShadow = true; o.receiveShadow = true;
-    const mat = o.material.clone();
-    const nm = (mat.name || o.name || '').toLowerCase();
-    // Auto-illuminate building windows & streetlamp bulbs for magical Christmas night glow!
-    if (isBuilding && (nm.includes('window') || nm.includes('glass') || nm.includes('light') || nm.includes('glow') || nm.includes('sign'))) {
-      mat.emissive = new THREE.Color(0xffbd63);
-      mat.emissiveIntensity = 1.45;
-    } else if (isLamp && (nm.includes('light') || nm.includes('lamp') || nm.includes('glow') || nm.includes('bulb') || nm.includes('white'))) {
-      mat.emissive = new THREE.Color(0xffd27d);
-      mat.emissiveIntensity = 2.2;
-    }
-    o.material = mat;
-  });
-  root.add(clone);
-  return root;
-}
-
-function placeProto(key, x, z, rotY = 0, scaleMul = 1.0, y = 0) {
-  const pr = prototypes[key];
-  if (!pr) return null;
-  const m = pr.clone();
-  m.position.set(x, y, z);
-  m.rotation.y = rotY;
-  if (scaleMul !== 1.0) m.scale.setScalar(scaleMul);
-  townGroup.add(m);
-  return m;
-}
-
-// ==================== 8. BUILD THE ENTIRE 13x11 RECTANGULAR CHRISTMAS TOWN ====================
-// Clean, realistic town grid:
-// Roads on Rows: r = 1, 5, 9 (East-West Avenues) & Cols: c = 1, 6, 11 (North-South Boulevards)
-// Central Christmas Roundabout Square at (c=6, r=5)!
-// Downtown Commercial District: central blocks (c=2..5 & 7..10, r=2..8)
-// Cozy Suburban Snow Cottages: outer perimeter neighborhoods (r=0, r=10, c=0, c=12)
-// Complete Closed Winding Tram Loop encircling the entire town avenue perimeter!
-async function buildEntireTown() {
-  const keys = Object.keys(MANIFEST);
-  let loaded = 0;
-  await Promise.all(keys.map(k => new Promise(resolve => {
-    gltfLoader.load(MANIFEST[k], gltf => {
-      const isRoad = k.startsWith('road');
-      const isLamp = k.startsWith('lamp');
-      const isCom  = k.startsWith('com') || k.startsWith('sky');
-      const isSub  = k.startsWith('sub');
-      const isTree = k.startsWith('tree');
-      const isCar  = k.startsWith('car');
-      const isTram = k.startsWith('tram');
-      let tw = TILE;
-      if (isRoad) tw = TILE;
-      else if (k.startsWith('sky')) tw = TILE * 0.92;
-      else if (isCom) tw = TILE * 0.88;
-      else if (isSub) tw = TILE * 0.86;
-      else if (isLamp) tw = 1.15;
-      else if (k === 'treeDec') tw = 3.2;
-      else if (isTree) tw = 2.6;
-      else if (k === 'snowman') tw = 0.95;
-      else if (k === 'reindeer') tw = 1.35;
-      else if (k.startsWith('present')) tw = 0.72;
-      else if (k === 'bench') tw = 1.2;
-      else if (isTram) tw = 5.4;
-      else if (isCar) tw = 2.0;
-
-      prototypes[k] = prepProto(gltf.scene, tw, isCom || isSub, isLamp);
-      loaded++;
-      ldFill.style.width = Math.min(92, Math.round(loaded / keys.length * 92)) + '%';
-      resolve();
-    }, undefined, () => { loaded++; resolve(); });
-  })));
-
-  // 1. Lay the Complete Modular Asphalt Road Network (3 E-W Avenues x 3 N-S Boulevards + Crosswalks!)
-  const roadRows = new Set([1, 5, 9]);
-  const roadCols = new Set([1, 6, 11]);
-  const lampOrbGeo = new THREE.SphereGeometry(0.16, 8, 8);
-  const lampOrbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.65, 0.78) });
-
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const isR = roadRows.has(r), isC = roadCols.has(c);
-      if (!isR && !isC) continue;
-      const x = gx(c), z = gz(r);
-      if (r === 5 && c === 6) {
-        // Grand Central Christmas Square Pavement
-        placeProto('roadCross', x, z, 0, 1.0, 0.01);
-        continue;
+      worldGroup.add(wrap);
+      if (gltf.animations.length) {
+        const mx = new THREE.AnimationMixer(clone);
+        const act = mx.clipAction(gltf.animations[0]);
+        act.play();
+        mx.update(q.phase); // stagger each quarter's animated streetcars & signs!
+        mixers.push(mx);
       }
-      if (isR && isC) {
-        // Corner bend vs T-junction vs 4-way crossroad!
-        if (r === 1 && c === 1)       placeProto('roadBend', x, z, Math.PI, 1.0, 0.01);
-        else if (r === 1 && c === 11) placeProto('roadBend', x, z, Math.PI / 2, 1.0, 0.01);
-        else if (r === 9 && c === 1)  placeProto('roadBend', x, z, -Math.PI / 2, 1.0, 0.01);
-        else if (r === 9 && c === 11) placeProto('roadBend', x, z, 0, 1.0, 0.01);
-        else if (r === 1)             placeProto('roadT', x, z, Math.PI / 2, 1.0, 0.01);
-        else if (r === 9)             placeProto('roadT', x, z, -Math.PI / 2, 1.0, 0.01);
-        else if (c === 1)             placeProto('roadT', x, z, Math.PI, 1.0, 0.01);
-        else if (c === 11)            placeProto('roadT', x, z, 0, 1.0, 0.01);
-        else                          placeProto('roadCross', x, z, 0, 1.0, 0.01);
-      } else if (isR) {
-        // Horizontal Avenue (add crosswalks flanking the Central Square!)
-        const useCross = (r === 5 && (c === 5 || c === 7)) || ((r === 1 || r === 9) && c === 6);
-        placeProto(useCross ? 'roadCrossing' : 'roadStraight', x, z, Math.PI / 2, 1.0, 0.01);
-        // Streetlamps lining the boulevard!
-        if (c % 2 === 0 && c !== 6) {
-          placeProto('lampCurved', x, z - 2.35, 0, 1.0, 0.02);
-          const orb = new THREE.Mesh(lampOrbGeo, lampOrbMat); orb.position.set(x, 3.35, z - 1.85); townGroup.add(orb);
-        }
-      } else {
-        // Vertical Boulevard
-        const useCross = (c === 6 && (r === 4 || r === 6));
-        placeProto(useCross ? 'roadCrossing' : 'roadStraight', x, z, 0, 1.0, 0.01);
-        if (r % 2 === 1 && r !== 5) {
-          placeProto('lampCurved', x + 2.35, z, -Math.PI / 2, 1.0, 0.02);
-          const orb = new THREE.Mesh(lampOrbGeo, lampOrbMat); orb.position.set(x + 1.85, 3.35, z); townGroup.add(orb);
-        }
-      }
-    }
-  }
+    });
 
-  // Warm Street Boulevard Bounce PointLights (creates cozy anime winter pools across the asphalt!)
-  [
-    [0, 5.5, 0, 0xffcc70, 36, 28],       // Central Christmas Plaza
-    [-16, 4.5, 0, 0xffbd66, 22, 24],     // West Commercial Ave
-    [ 16, 4.5, 0, 0xffbd66, 22, 24],     // East Commercial Ave
-    [0, 4.5, -20, 0x82dcff, 18, 24],     // North Avenue
-    [0, 4.5,  20, 0xffb868, 24, 24],     // South Boulevard
-    [-22, 4.5, 18, 0xffb25e, 18, 22],
-    [ 22, 4.5, 18, 0xffb25e, 18, 22],
-  ].forEach(([x,y,z,col,inten,dist]) => {
-    const l = new THREE.PointLight(col, inten, dist, 1.55);
-    l.position.set(x, y, z); townGroup.add(l);
-  });
+    ldFill.style.width = '100%';
+    setTimeout(() => document.getElementById('loader').classList.add('hide'), 320);
+  },
+  xhr => { if (xhr.total) ldFill.style.width = Math.min(95, Math.round(xhr.loaded / xhr.total * 95)) + '%'; },
+  err => { console.error(err); document.getElementById('loader').classList.add('hide'); }
+);
 
-  // 2. Populate ALL Town Blocks with Real Studio-Modeled Commercial Downtown & Suburban Winter Houses!
-  const comKeys = ['comA','comB','comC','comD','comE','comF','comG','comH'];
-  const subKeys = ['subA','subB','subC','subD','subE','subF','subG','subH'];
-  const treeKeys = ['treeSnA','treeSnB','treeSnC'];
+// Real Rigged Winter Fox trotting around the Central Christmas Crossroads + Soaring Stork!
+gltfLoader.load('https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Assets@main/Models/Fox/glTF-Binary/Fox.glb', gltf => {
+  const fox = gltf.scene; fox.scale.setScalar(0.015);
+  fox.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  worldGroup.add(fox); actors.fox = fox;
+  const mx = new THREE.AnimationMixer(fox); mixers.push(mx);
+  gltf.animations.forEach(c => { actors.foxActions[c.name] = mx.clipAction(c); });
+  if (actors.foxActions['Walk']) { actors.foxActions['Walk'].play(); actors.foxCur = actors.foxActions['Walk']; }
+});
+gltfLoader.load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Stork.glb', gltf => {
+  const bird = gltf.scene; bird.scale.setScalar(0.020);
+  scene.add(bird); actors.stork = bird;
+  const mx = new THREE.AnimationMixer(bird); mixers.push(mx);
+  if (gltf.animations[0]) mx.clipAction(gltf.animations[0]).play();
+});
 
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      if (roadRows.has(r) || roadCols.has(c)) continue;
-      const x = gx(c), z = gz(r);
-
-      // Keep the 4 inner corner lots right around Central Plaza (c=5/7, r=4/6) as Festive Pocket Parks & Downtown Landmark!
-      if ((c === 5 || c === 7) && (r === 4 || r === 6)) {
-        if (c === 5 && r === 4) {
-          // Downtown Landmark Skyscraper with Live Glowing Holiday OLED Media Facade!
-          placeProto('skyA', x, z, Math.PI / 4, 1.15);
-          const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), screenMat);
-          screenMesh.position.set(x + 1.65, 5.4, z + 1.65); screenMesh.rotation.y = Math.PI / 4;
-          const bezel = new THREE.Mesh(new THREE.BoxGeometry(4.42, 2.32, 0.14), new THREE.MeshStandardMaterial({ color: 0xe6be68, metalness: 0.85, roughness: 0.25 }));
-          bezel.position.set(x + 1.56, 5.4, z + 1.56); bezel.rotation.y = Math.PI / 4;
-          townGroup.add(bezel, screenMesh);
-        } else if (c === 7 && r === 4) {
-          placeProto('skyB', x, z, -Math.PI / 4, 1.08);
-        } else if (c === 5 && r === 6) {
-          // Winter Park Pocket Plaza with Snowman, Benches, Presents & Reindeer!
-          placeProto('treeDec', x - 0.8, z + 0.6, 0, 0.95);
-          placeProto('snowman', x + 1.1, z - 0.5, 0.6, 1.1);
-          placeProto('bench', x + 0.8, z + 1.2, -0.7, 1.1);
-          placeProto('presentA', x - 0.2, z + 1.3, 0.3, 1.0);
-        } else {
-          // East Plaza Pocket Park with Reindeer & Festive Trees!
-          placeProto('treeSnA', x + 0.8, z + 0.7, 0.4, 1.15);
-          placeProto('reindeer', x - 0.6, z - 0.4, -0.8, 1.25);
-          placeProto('presentB', x + 0.2, z - 0.9, 0.2, 1.1);
-          placeProto('bench', x - 0.9, z + 1.1, 0.7, 1.1);
-        }
-        continue;
-      }
-
-      // Face buildings organically toward their nearest street!
-      let rotY = 0;
-      if (r === 0) rotY = 0;
-      else if (r === ROWS - 1) rotY = Math.PI;
-      else if (c === 0) rotY = Math.PI / 2;
-      else if (c === COLS - 1) rotY = -Math.PI / 2;
-      else if (r === 2 || r === 6) rotY = Math.PI;
-      else if (r === 4 || r === 8) rotY = 0;
-      else rotY = (c < 6 ? Math.PI / 2 : -Math.PI / 2);
-
-      const isDowntown = (c >= 2 && c <= 10 && r >= 2 && r <= 8);
-      if (isDowntown) {
-        // Mix of vibrant multi-story commercial storefronts + occasional snowy pocket park!
-        if ((c === 3 && r === 3) || (c === 9 && r === 7)) {
-          placeProto(treeKeys[(c+r)%3], x - 0.9, z - 0.7, rnd()*6, 1.15);
-          placeProto(treeKeys[(c+r+1)%3], x + 1.0, z + 0.8, rnd()*6, 1.0);
-          placeProto('snowman', x + 0.1, z - 0.2, rnd()*6, 1.05);
-        } else {
-          const bk = comKeys[(c * 3 + r * 5) % comKeys.length];
-          placeProto(bk, x, z, rotY, 0.96 + rnd() * 0.12);
-          // Tuck snow-dusted pines or gifts beside storefronts
-          if (rnd() > 0.55) placeProto(treeKeys[Math.floor(rnd()*3)], x + (rnd()-0.5)*3.4, z + (rnd()-0.5)*3.4, rnd()*6, 0.52);
-        }
-      } else {
-        // Outer Perimeter: Cozy Suburban Winter Cottages + Evergreen Yard Trees!
-        if (rnd() < 0.22) {
-          placeProto(treeKeys[(c+r)%3], x - 0.8, z - 0.5, rnd()*6, 1.2);
-          placeProto(treeKeys[(c+r+1)%3], x + 0.9, z + 0.7, rnd()*6, 1.05);
-          if (rnd() > 0.5) placeProto('reindeer', x, z + 0.2, rnd()*6, 1.1);
-        } else {
-          const sk = subKeys[(c * 7 + r * 3) % subKeys.length];
-          placeProto(sk, x, z, rotY, 0.95 + rnd() * 0.12);
-          placeProto(treeKeys[Math.floor(rnd()*3)], x + 1.8, z + 1.6, rnd()*6, 0.55);
-        }
-      }
-    }
-  }
-
-  // 3. Surrounding Snowy Alpine Forest Ring (makes the entire horizon feel lush & complete!)
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2 + (rnd() - 0.5) * 0.08;
-    const radX = 36.5 + rnd() * 16, radZ = 31.5 + rnd() * 14;
-    const tx = Math.cos(a) * radX, tz = Math.sin(a) * radZ;
-    placeProto(treeKeys[i % 3], tx, tz, rnd() * 6.28, 1.25 + rnd() * 0.85, 0);
-  }
-
-  // 4. GRAND CENTRAL CHRISTMAS TREE IN THE HEART OF TOWN SQUARE (c=6, r=5)!
-  const sqX = gx(6), sqZ = gz(5);
-  const plinth = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.6, 2.9, 0.45, 24),
-    new THREE.MeshStandardMaterial({ color: 0x364054, roughness: 0.7 })
-  );
-  plinth.position.set(sqX, 0.22, sqZ); plinth.receiveShadow = true; townGroup.add(plinth);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.12, 8, 28), new THREE.MeshStandardMaterial({ color: 0xe6be68, metalness: 0.88, roughness: 0.22 }));
-  rim.rotation.x = Math.PI / 2; rim.position.set(sqX, 0.45, sqZ); townGroup.add(rim);
-
-  placeProto('treeDec', sqX, sqZ, 0, 2.35, 0.42);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    placeProto(i % 2 ? 'presentA' : 'presentB', sqX + Math.cos(a)*1.75, sqZ + Math.sin(a)*1.75, a, 1.05, 0.45);
-  }
-  // 120 Real HDR Twinkling Fairy Lights Spiraling Around the Hero Plaza Christmas Tree!
-  const fInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 7, 7), new THREE.MeshBasicMaterial({ color: 0xffffff }), 120);
-  const m = new THREE.Matrix4(), c = new THREE.Color();
-  for (let i = 0; i < 120; i++) {
-    const f = i / 119, y = 1.4 + f * 7.2, rad = lerp(2.65, 0.25, Math.pow(f, 0.86)), ang = f * Math.PI * 14;
-    m.makeTranslation(sqX + Math.cos(ang)*rad, y, sqZ + Math.sin(ang)*rad);
-    fInst.setMatrixAt(i, m); fInst.setColorAt(i, c.setRGB(1.8, 1.35, 0.55));
-  }
-  fInst.instanceMatrix.needsUpdate = true; townGroup.add(fInst); actors.plazaFairy = fInst;
-  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.95, 0.85) }));
-  star.position.set(sqX, 9.25, sqZ); townGroup.add(star); actors.plazaStar = star;
-
-  // 5. COMPLETE CLOSED WINDING SCENIC TRAM LOOP AROUND THE ENTIRE TOWN!
-  const tramPts = [
-    [gx(1) - 3.6, gz(1) - 3.6], [gx(6), gz(1) - 4.4], [gx(11) + 3.6, gz(1) - 3.6],
-    [gx(11) + 4.4, gz(5)],      [gx(11) + 3.6, gz(9) + 3.6],
-    [gx(6), gz(9) + 4.4],       [gx(1) - 3.6, gz(9) + 3.6],
-    [gx(1) - 4.4, gz(5)]
-  ].map(([x, z]) => new THREE.Vector3(x, 0.08, z));
-  const tramCurve = new THREE.CatmullRomCurve3(tramPts, true, 'catmullrom', 0.45);
-  actors.tramCurve = tramCurve;
-
-  // Dual Metallic Steel Rails + Wooden Sleepers all around the entire closed perimeter loop!
-  const TR_N = 180, upV = new THREE.Vector3(0, 1, 0), sideV = new THREE.Vector3(), tanV = new THREE.Vector3();
-  const qR = new THREE.Quaternion(), s1 = new THREE.Vector3(1, 1, 1);
-  const slInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.12, 0.32), new THREE.MeshStandardMaterial({ color: 0x3b2c23, roughness: 0.88 }), TR_N);
-  const rL = [], rR = [];
-  for (let i = 0; i < TR_N; i++) {
-    const u = i / TR_N, p = tramCurve.getPointAt(u);
-    tramCurve.getTangentAt(u, tanV).normalize(); sideV.crossVectors(upV, tanV).normalize();
-    qR.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tanV);
-    m.compose(new THREE.Vector3(p.x, 0.06, p.z), qR, s1); slInst.setMatrixAt(i, m);
-    rL.push(new THREE.Vector3(p.x + sideV.x*0.58, 0.14, p.z + sideV.z*0.58));
-    rR.push(new THREE.Vector3(p.x - sideV.x*0.58, 0.14, p.z - sideV.z*0.58));
-  }
-  slInst.instanceMatrix.needsUpdate = true; townGroup.add(slInst);
-  const railM = new THREE.MeshStandardMaterial({ color: 0xaab8cc, metalness: 0.85, roughness: 0.3 });
-  townGroup.add(
-    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rL, true), 180, 0.06, 5, true), railM),
-    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rR, true), 180, 0.06, 5, true), railM)
-  );
-
-  // 2 Articulated Studio-Modeled Classic Trams gliding smoothly around the whole town!
-  const tram1 = placeProto('tramClassic', 0, 0, 0, 1.0, 0.14);
-  const tram2 = placeProto('tramRound',   0, 0, 0, 1.0, 0.14);
-  if (tram1) {
-    const tl = new THREE.PointLight(0xffcf78, 16, 18, 1.6); tl.position.set(0, 2.2, 0); tram1.add(tl);
-    actors.trams.push({ mesh: tram1, u: 0.05 });
-  }
-  if (tram2) actors.trams.push({ mesh: tram2, u: 0.015 });
-
-  // 6. Moving Retro Street Cars with Glowing Headlights & Ruby Taillights driving along the avenues!
-  const carLoops = [
-    [[gx(1)+0.8, gz(1)+0.8], [gx(11)-0.8, gz(1)+0.8], [gx(11)-0.8, gz(9)-0.8], [gx(1)+0.8, gz(9)-0.8]],
-    [[gx(1)+0.8, gz(5)+0.8], [gx(11)-0.8, gz(5)+0.8], [gx(11)-0.8, gz(9)-0.8], [gx(1)+0.8, gz(9)-0.8]],
-    [[gx(6)+0.8, gz(1)+0.8], [gx(11)-0.8, gz(1)+0.8], [gx(11)-0.8, gz(5)-0.8], [gx(6)+0.8, gz(5)-0.8]],
-  ];
-  const carTypes = ['carTaxi', 'carVan', 'carTruck'];
-  for (let i = 0; i < 6; i++) {
-    const curve = new THREE.CatmullRomCurve3(carLoops[i % carLoops.length].map(([x, z]) => new THREE.Vector3(x, 0.05, z)), true, 'catmullrom', 0.12);
-    const cm = placeProto(carTypes[i % 3], 0, 0, 0, 0.92, 0.05);
-    if (cm) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.3) }));
-      hl.position.set(0, 0.45, 0.95); cm.add(hl);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.15, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.2, 0.2) }));
-      tl.position.set(0, 0.45, -0.95); cm.add(tl);
-      actors.cars.push({ mesh: cm, curve, u: (i / 6), spd: 0.022 + (i % 3) * 0.006 });
-    }
-  }
-
-  // 7. Real Rigged Animated Winter Fox & Soaring Stork!
-  gltfLoader.load('https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Assets@main/Models/Fox/glTF-Binary/Fox.glb', gltf => {
-    const fox = gltf.scene; fox.scale.setScalar(0.016);
-    fox.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    townGroup.add(fox); actors.fox = fox;
-    const mx = new THREE.AnimationMixer(fox); mixers.push(mx);
-    gltf.animations.forEach(cl => { actors.foxActions[cl.name] = mx.clipAction(cl); });
-    const w = actors.foxActions['Walk']; if (w) { w.play(); actors.foxCur = w; }
-  });
-  gltfLoader.load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Stork.glb', gltf => {
-    const bird = gltf.scene; bird.scale.setScalar(0.024);
-    scene.add(bird); actors.stork = bird;
-    const mx = new THREE.AnimationMixer(bird); mixers.push(mx);
-    if (gltf.animations[0]) mx.clipAction(gltf.animations[0]).play();
-  });
-
-  ldFill.style.width = '100%';
-  setTimeout(() => document.getElementById('loader').classList.add('hide'), 350);
-}
-buildEntireTown();
-
-// ==================== 9. BOKEH SNOW, SAKURA PETALS & SKY LANTERNS ====================
+// ==================== 8. BOKEH SNOW, SAKURA & SKY LANTERNS ====================
 const softDisc = (() => {
   const c = document.createElement('canvas'); c.width = 64; c.height = 64;
   const g = c.getContext('2d'); const gr = g.createRadialGradient(32,32,2,32,32,30);
@@ -1141,40 +1039,40 @@ const softDisc = (() => {
 })();
 function makeSnow(n, spread, size, opacity) {
   const pos = new Float32Array(n*3), vel = new Float32Array(n);
-  for (let i = 0; i < n; i++) { pos[i*3]=(rnd()-0.5)*spread; pos[i*3+1]=rnd()*56; pos[i*3+2]=(rnd()-0.5)*spread; vel[i]=1.8+rnd()*2.8; }
+  for (let i=0;i<n;i++){ pos[i*3]=(rnd()-0.5)*spread; pos[i*3+1]=rnd()*42; pos[i*3+2]=(rnd()-0.5)*spread; vel[i]=1.2+rnd()*2.1; }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ map:softDisc, color:0xffffff, size, transparent:true, opacity, depthWrite:false, blending:THREE.AdditiveBlending })));
   return { geo, vel, n, spread };
 }
-const snowFine  = makeSnow(1200, 120, 0.72, 0.85);
-const snowBokeh = makeSnow(160,   92, 1.85, 0.36);
+const snowFine  = makeSnow(1050, 88, 0.48, 0.85);
+const snowBokeh = makeSnow(140,  64, 1.45, 0.36);
 
-const SAK_N = 260, sakPos = new Float32Array(SAK_N*3);
-for (let i=0;i<SAK_N;i++){ sakPos[i*3]=(rnd()-0.5)*100; sakPos[i*3+1]=rnd()*46; sakPos[i*3+2]=(rnd()-0.5)*100; }
+const SAK_N = 220, sakPos = new Float32Array(SAK_N*3);
+for (let i=0;i<SAK_N;i++){ sakPos[i*3]=(rnd()-0.5)*76; sakPos[i*3+1]=rnd()*34; sakPos[i*3+2]=(rnd()-0.5)*76; }
 const sakGeo = new THREE.BufferGeometry(); sakGeo.setAttribute('position', new THREE.BufferAttribute(sakPos, 3));
-const sakMat = new THREE.PointsMaterial({ map:softDisc, color:0xffa6d6, size:1.05, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending });
+const sakMat = new THREE.PointsMaterial({ map:softDisc, color:0xffa6d6, size:0.78, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending });
 scene.add(new THREE.Points(sakGeo, sakMat));
 
 const lanterns = [];
 const lanternMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.85, 1.18, 0.42), transparent: true, opacity: 0 });
-const lanternGeo = new THREE.CylinderGeometry(0.45, 0.32, 0.88, 8);
-for (let i = 0; i < 24; i++) {
+const lanternGeo = new THREE.CylinderGeometry(0.34, 0.24, 0.65, 8);
+for (let i=0;i<24;i++){
   const l = new THREE.Mesh(lanternGeo, lanternMat);
-  l.position.set((rnd()-0.5)*95, 5 + rnd()*45, (rnd()-0.5)*95);
-  l.userData = { speed: 0.9 + rnd()*1.1, phase: rnd()*6.28 };
+  l.position.set((rnd()-0.5)*72, 4 + rnd()*34, (rnd()-0.5)*72);
+  l.userData = { speed: 0.7 + rnd()*0.9, phase: rnd()*6.28 };
   scene.add(l); lanterns.push(l);
 }
 
-// ==================== 10. CINEMATIC TOWN CAMERA PRESETS ====================
+// ==================== 9. CINEMATIC DISTRICT CAMERA PRESETS ====================
 const VIEWS = [
-  { name:'全镇',   theta:  0.62, phi: 0.48, dist: 76, tx:  0, ty: 2.0, tz:  0 },
-  { name:'商业街', theta:  0.14, phi: 0.14, dist: 28, tx:  0, ty: 2.6, tz:  6 },
-  { name:'广场',   theta:  0.76, phi: 0.28, dist: 22, tx:  0, ty: 3.4, tz:  0 },
-  { name:'电车',   theta:  0.50, phi: 0.24, dist: 16, tx:  0, ty: 2.2, tz:  0, chaseTram: true },
-  { name:'俯瞰',   theta:  0.30, phi: 1.05, dist: 86, tx:  0, ty: 0.0, tz:  0 },
+  { name:'全镇',   theta:  0.62, phi: 0.38, dist: 56, tx:  0.0, ty: 3.0, tz:  0.0 },
+  { name:'商业街', theta:  0.06, phi: 0.12, dist: 23, tx:  0.0, ty: 3.2, tz:  3.0 },
+  { name:'运河桥', theta:  0.34, phi: 0.22, dist: 34, tx:  0.0, ty: 2.0, tz: 18.0 },
+  { name:'圣诞树', theta:  0.72, phi: 0.22, dist: 16, tx:  0.0, ty: 3.4, tz:  0.0 },
+  { name:'追电车', theta:  0.50, phi: 0.24, dist: 15, tx:  0.0, ty: 2.2, tz:  0.0, chaseTram: true },
 ];
 const cam = {
-  cur:  { theta: VIEWS[0].theta, phi: VIEWS[0].phi, dist: 92, tx: 0, ty: 2, tz: 0 },
+  cur:  { theta: VIEWS[0].theta, phi: VIEWS[0].phi, dist: 68, tx: 0, ty: 3, tz: 0 },
   goal: { ...VIEWS[0] },
   drag: false, px: 0, py: 0, moved: 0, chaseTram: false
 };
@@ -1196,39 +1094,13 @@ window.addEventListener('pointermove', e => {
   cam.moved += Math.abs(dx) + Math.abs(dy);
   if (cam.moved > 5) { state.autoCam = false; cam.chaseTram = false; }
   cam.goal.theta -= dx * 0.0052;
-  cam.goal.phi = clamp(cam.goal.phi + dy * 0.0046, 0.07, 1.38);
+  cam.goal.phi = clamp(cam.goal.phi + dy * 0.0046, 0.06, 1.32);
 });
 window.addEventListener('pointerup', () => { cam.drag = false; canvas.classList.remove('drag'); });
-canvas.addEventListener('wheel', e => { e.preventDefault(); cam.goal.dist = clamp(cam.goal.dist * Math.exp(e.deltaY * 0.001), 12, 130); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.goal.dist = clamp(cam.goal.dist * Math.exp(e.deltaY * 0.001), 11, 95); }, { passive: false });
 window.addEventListener('resize', () => { renderer.setSize(window.innerWidth, window.innerHeight, false); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); BloomPipe.resize(); });
 
-// ==================== 11. LIVE BILLBOARD + ANIMATION LOOP ====================
-function drawScreen(t) {
-  const W = 512, H = 256, ef = EFFECTS[state.effect];
-  const bg = sCtx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#040917'); bg.addColorStop(0.5, ef.mid); bg.addColorStop(1, '#080515');
-  sCtx.fillStyle = bg; sCtx.fillRect(0, 0, W, H);
-  if (state.page === 4 && state.hasDoodle) {
-    sCtx.imageSmoothingEnabled = false; sCtx.drawImage(dCan, 32, 16, W-64, H-32);
-  } else if (state.page === 2) {
-    sCtx.textAlign = 'center'; sCtx.fillStyle = '#fff5d8'; sCtx.font = 'bold 68px monospace';
-    sCtx.fillText(new Date().toTimeString().slice(0, 8), W/2, 148);
-    sCtx.fillStyle = ef.accent; sCtx.font = 'bold 20px sans-serif'; sCtx.fillText(state.name, W/2, 206);
-  } else if (state.page === 3) {
-    for (let i = 0; i < 12; i++) {
-      const val = Math.max(0.12, state.noteViz[i] + (state.playing ? 0.25*Math.abs(Math.sin(t*5+i)) : 0.08*Math.sin(t*2+i)));
-      sCtx.fillStyle = i % 2 ? ef.accent : '#ffe49e'; sCtx.fillRect(46 + i*36, 226 - val*150, 24, val*150);
-    }
-  } else {
-    sCtx.strokeStyle = 'rgba(245,212,135,0.8)'; sCtx.lineWidth = 3; sCtx.strokeRect(28, 18, W-56, H-36);
-    sCtx.textAlign = 'center';
-    sCtx.fillStyle = ef.accent; sCtx.font = 'bold 17px monospace'; sCtx.fillText('✦  LUMINA WINTER TOWN · BAITICS  ✦', W/2, 56, 420);
-    sCtx.fillStyle = '#fff6d8'; sCtx.font = 'bold 56px -apple-system, sans-serif'; sCtx.fillText(state.name, W/2, 138, 420);
-    sCtx.fillStyle = '#9ceeff'; sCtx.font = '600 26px -apple-system, sans-serif'; sCtx.fillText(state.msg, W/2, 196, 420);
-  }
-  screenTex.needsUpdate = true;
-}
-
+// ==================== 10. ANIMATION LOOP ====================
 function hsvRgb(h, s, v) {
   h = ((h%1)+1)%1; const i=Math.floor(h*6), f=h*6-i, p=v*(1-s), q=v*(1-f*s), tt=v*(1-(1-f)*s);
   return [[v,tt,p],[q,v,p],[p,v,tt],[p,q,v],[tt,p,v],[v,p,q]][i%6];
@@ -1246,9 +1118,9 @@ function evalLedRgb(idx, t) {
 }
 
 const clock = new THREE.Clock();
-const c1 = new THREE.Color(), c2 = new THREE.Color(), c3 = new THREE.Color();
+const c1 = new THREE.Color(), c2 = new THREE.Color(), c3 = new THREE.Color(), cTint = new THREE.Color(EFFECTS[0].tint);
 const tmpP = new THREE.Vector3(), tmpT = new THREE.Vector3();
-let frame = 0, foxAng = 0;
+let foxAng = 0;
 
 function animate() {
   requestAnimationFrame(animate);
@@ -1258,11 +1130,10 @@ function animate() {
   const sm = 1 - Math.exp(-dt * 2.4);
   const briK = (state.brightness / 110) * (1.0 + state.beatPulse * 0.22);
   state.beatPulse = Math.max(0, state.beatPulse - dt * 2.8);
-  for (let i = 0; i < 12; i++) state.noteViz[i] = Math.max(0, state.noteViz[i] - dt * 2.2);
 
   mixers.forEach(m => m.update(dt));
 
-  // Sky, Aurora, Fog & Lighting
+  // Seamless Twilight Sky, Aurora, Canal Water & Cohesive District Grading!
   skyUniforms.uTime.value = t;
   skyUniforms.uZen.value.lerp(c1.set(ef.zen), sm);
   skyUniforms.uMid.value.lerp(c2.set(ef.mid), sm);
@@ -1270,86 +1141,77 @@ function animate() {
   scene.fog.color.lerp(c1.set(ef.fog), sm);
   keyLight.color.lerp(c2.set(ef.key), sm);
   warmFill.color.lerp(c3.set(ef.fill), sm);
+  waterUniforms.uTime.value = t;
+  waterUniforms.uCol.value.lerp(c1.set(ef.mid), sm);
+  cTint.lerp(c1.set(ef.tint), sm);
+  for (let i = 0; i < districtMats.length; i++) {
+    const m = districtMats[i];
+    if (m.color && m.userData.baseColor) m.color.copy(m.userData.baseColor).multiply(cTint);
+  }
   auroraUniforms.uTime.value = t;
   auroraUniforms.uAlpha.value = lerp(auroraUniforms.uAlpha.value, ef.aurora, sm);
   lanternMat.opacity = lerp(lanternMat.opacity, ef.lanterns * 0.9, sm);
   sakMat.opacity = lerp(sakMat.opacity, ef.sakura * 0.85, sm);
-  screenUniforms.uTime.value = t;
-  screenUniforms.uAccent.value.lerp(c1.set(ef.accent), sm);
 
-  // Animate Classic Vintage Trams around the full perimeter loop!
-  if (actors.tramCurve && actors.trams.length) {
-    const trSpd = state.playing ? 0.036 : 0.025;
-    actors.trams.forEach(tr => {
-      tr.u = (tr.u + dt * trSpd) % 1;
-      actors.tramCurve.getPointAt(tr.u, tmpP);
-      actors.tramCurve.getTangentAt(tr.u, tmpT).normalize();
-      tr.mesh.position.set(tmpP.x, 0.14, tmpP.z);
-      tr.mesh.lookAt(tmpP.x + tmpT.x, 0.14, tmpP.z + tmpT.z);
-    });
-  }
-
-  // Animate Street Traffic Cars along town avenues!
-  actors.cars.forEach(car => {
-    car.u = (car.u + dt * car.spd) % 1;
-    car.curve.getPointAt(car.u, tmpP);
-    car.curve.getTangentAt(car.u, tmpT).normalize();
-    car.mesh.position.set(tmpP.x, 0.05, tmpP.z);
-    car.mesh.lookAt(tmpP.x + tmpT.x, 0.05, tmpP.z + tmpT.z);
+  // Winding Perimeter Streetcars!
+  const trSpd = state.playing ? 0.036 : 0.024;
+  trams.forEach(tr => {
+    tr.u = (tr.u + dt * trSpd) % 1;
+    tramCurve.getPointAt(tr.u, tmpP); tramCurve.getTangentAt(tr.u, tmpT).normalize();
+    tr.mesh.position.set(tmpP.x, 0.04, tmpP.z);
+    tr.mesh.lookAt(tmpP.x + tmpT.x, 0.04, tmpP.z + tmpT.z);
   });
 
-  // Animated Fox around Central Christmas Plaza & Soaring Stork!
+  // Animated Fox around Central Crossroads Christmas Tree & Soaring Stork!
   if (actors.fox) {
-    const targetName = state.playing ? 'Run' : 'Walk';
-    const next = actors.foxActions[targetName];
+    const tn = state.playing ? 'Run' : 'Walk';
+    const next = actors.foxActions[tn];
     if (next && next !== actors.foxCur) { next.reset().fadeIn(0.35).play(); if (actors.foxCur) actors.foxCur.fadeOut(0.35); actors.foxCur = next; }
-    foxAng += dt * (state.playing ? 0.72 : 0.30);
-    actors.fox.position.set(Math.cos(foxAng) * 3.45, 0.05, Math.sin(foxAng) * 3.45);
+    foxAng += dt * (state.playing ? 0.72 : 0.28);
+    actors.fox.position.set(Math.cos(foxAng) * 3.25, 0.0, Math.sin(foxAng) * 3.25);
     actors.fox.rotation.y = -foxAng;
   }
   if (actors.stork) {
-    const ba = t * 0.28;
-    actors.stork.position.set(Math.cos(ba) * 26, 20 + Math.sin(t * 1.1) * 2.4, Math.sin(ba) * 26);
+    const ba = t * 0.30;
+    actors.stork.position.set(Math.cos(ba) * 20, 16 + Math.sin(t * 1.1) * 1.8, Math.sin(ba) * 20);
     actors.stork.rotation.y = -ba;
   }
 
-  // Central Plaza Christmas Tree Fairy Lights
-  if (actors.plazaFairy) {
-    for (let i = 0; i < 120; i++) {
-      const [r, g, b] = evalLedRgb((i % 14) + 1, t + i * 0.08);
-      const tw = 0.68 + 0.32 * Math.sin(t * 3.8 + i);
-      c1.setRGB(r * 1.75 * tw * briK, g * 1.75 * tw * briK, b * 1.75 * tw * briK);
-      actors.plazaFairy.setColorAt(i, c1);
-    }
-    actors.plazaFairy.instanceColor.needsUpdate = true;
-    actors.plazaStar.rotation.y = t * 0.8;
+  // Hero Christmas Tree Twinkling Lights
+  for (let i = 0; i < 130; i++) {
+    const [r, g, b] = evalLedRgb((i % 14) + 1, t + i * 0.08);
+    const tw = 0.68 + 0.32 * Math.sin(t * 3.6 + i);
+    c1.setRGB(r * 1.75 * tw * briK, g * 1.75 * tw * briK, b * 1.75 * tw * briK);
+    plazaTree.fInst.setColorAt(i, c1);
   }
+  plazaTree.fInst.instanceColor.needsUpdate = true;
+  plazaTree.star.rotation.y = t * 0.75;
 
-  // Snow, Sakura & Sky Lanterns
+  // Bokeh Snow, Sakura & Sky Lanterns
   [snowFine, snowBokeh].forEach(ly => {
     const arr = ly.geo.attributes.position.array;
     for (let i = 0; i < ly.n; i++) {
-      arr[i*3] += Math.sin(t * 0.7 + i) * dt * 0.8 * ef.snow;
+      arr[i*3] += Math.sin(t * 0.7 + i) * dt * 0.65 * ef.snow;
       arr[i*3+1] -= ly.vel[i] * dt * ef.snow;
-      if (arr[i*3+1] < 0) { arr[i*3+1] = 52; arr[i*3] = (rnd()-0.5)*ly.spread; arr[i*3+2] = (rnd()-0.5)*ly.spread; }
+      if (arr[i*3+1] < -0.5) { arr[i*3+1] = 38; arr[i*3] = (rnd()-0.5)*ly.spread; arr[i*3+2] = (rnd()-0.5)*ly.spread; }
     }
     ly.geo.attributes.position.needsUpdate = true;
   });
   if (sakMat.opacity > 0.02) {
     const ka = sakGeo.attributes.position.array;
-    for (let i = 0; i < SAK_N; i++) { ka[i*3] += 1.8*dt; ka[i*3+1] -= 1.2*dt; if (ka[i*3+1] < 0 || ka[i*3] > 50) { ka[i*3+1] = 44; ka[i*3] = -50; } }
+    for (let i = 0; i < SAK_N; i++) { ka[i*3] += 1.4*dt; ka[i*3+1] -= 0.9*dt; if (ka[i*3+1] < 0 || ka[i*3] > 36) { ka[i*3+1] = 32; ka[i*3] = -36; } }
     sakGeo.attributes.position.needsUpdate = true;
   }
-  if (lanternMat.opacity > 0.02) lanterns.forEach(l => { l.position.y += l.userData.speed * dt; if (l.position.y > 54) l.position.y = 4; });
+  if (lanternMat.opacity > 0.02) lanterns.forEach(l => { l.position.y += l.userData.speed * dt; if (l.position.y > 40) l.position.y = 3; });
 
   // Smooth Camera / Live Tram-Chase Camera!
-  if (cam.chaseTram && actors.trams.length) {
-    const tp = actors.trams[0].mesh.position;
-    actors.tramCurve.getTangentAt(actors.trams[0].u, tmpT).normalize();
+  if (cam.chaseTram) {
+    const tp = trams[0].mesh.position;
+    tramCurve.getTangentAt(trams[0].u, tmpT).normalize();
     cam.goal.tx = tp.x; cam.goal.ty = 2.0; cam.goal.tz = tp.z;
     cam.goal.theta = Math.atan2(-tmpT.x, -tmpT.z) + 0.45;
   } else if (state.autoCam && !cam.drag) {
-    cam.goal.theta += dt * 0.055;
+    cam.goal.theta += dt * 0.052;
   }
   const ck = 1 - Math.exp(-dt * 4.5);
   cam.cur.theta = lerp(cam.cur.theta, cam.goal.theta, ck);
@@ -1367,7 +1229,6 @@ function animate() {
   );
   camera.lookAt(cam.cur.tx, cam.cur.ty, cam.cur.tz);
 
-  if (frame++ % 4 === 0) drawScreen(t);
   BloomPipe.render();
 }
 updateSkyBadge();
