@@ -966,13 +966,16 @@ gltfLoader.load(
       { x:  13.0, z:  12.4, rot:  Math.PI,   sc: 0.0320, tint: 0xf0e8f4, keepCat: false, phase: 9.6 },
     ];
 
+    // Measure unmodified template ONCE at scale=1.0 so all 4 cloned quarters sit 100% flush at street level!
+    const baseBox = new THREE.Box3().setFromObject(gltf.scene);
+    const baseCtr = baseBox.getCenter(new THREE.Vector3());
+    const baseMinY = baseBox.min.y;
+
     quarters.forEach((q, qi) => {
-      const clone = (qi === 0) ? gltf.scene : SkeletonUtils.clone(gltf.scene);
+      const clone = SkeletonUtils.clone(gltf.scene);
       clone.scale.setScalar(q.sc);
-      const box = new THREE.Box3().setFromObject(clone);
-      const ctr = box.getCenter(new THREE.Vector3());
+      clone.position.set(-baseCtr.x * q.sc, -baseMinY * q.sc, -baseCtr.z * q.sc);
       const wrap = new THREE.Group();
-      clone.position.set(-ctr.x, -box.min.y, -ctr.z);
       wrap.add(clone);
       wrap.position.set(q.x, -0.02, q.z);
       wrap.rotation.y = q.rot;
