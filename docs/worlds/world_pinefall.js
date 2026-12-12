@@ -1,4 +1,7 @@
 import * as T from 'three';
+import { createAtmosphere } from './pinefall_scenes.js';
+import { createWishes } from './pinefall_wishes.js';
+import { createAnimals } from './pinefall_animals.js';
 
 // LED centres on the V2 PCB in mm. LED1 is the star.
 const LEDS = [
@@ -40,22 +43,28 @@ export function createPinefallWorld(engine, openLetter) {
     mat = () => new T.Matrix4(),
     Y = v(0, 1, 0);
   const motion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const climate = createAtmosphere(motion);
   const unTime = { value: 0 },
     lightingParams = {
+      ...climate.uniforms,
       clipT: unTime,
-      scheme: { value: 0 },
       power: { value: 0.95 },
       starLit: { value: 1 },
-      daylight: { value: 0 },
-      skyHue: { value: new T.Color() },
-      tintMix: { value: 0 },
     };
+  // All hand-painted colour swatches in these shaders use sRGB channels.
   const tintLights = `
-uniform float clipT,scheme,power,starLit;
+uniform float clipT,power,starLit,pulse,neon,aurora,daylight,breeze,wave,colorMix,music,canon,quiet,lift,spring,storm;
+uniform vec3 lampHue,bounce,nightRim;
+float echo(float height){
+ float d=height-wave;
+ return exp(-24.*d*d);
+}
 vec3 strand(vec3 rgb,vec3 p,float intensity){
- if(scheme==2.)rgb=mix(vec3(.26,1.,.94),vec3(.69,.43,1.),.5+.5*sin(p.y*1.36+clipT*.88))*intensity;
- if(scheme==3.)rgb=(.65+.35*cos(vec3(0.,2.094,4.189)+p.y*1.4+clipT*.58))*intensity;
- return rgb*power;
+ float band=.5+.5*sin(p.y*1.36+clipT*.88+p.x*.65);
+ vec3 hue=mix(lampHue,vec3(.63,.49,1.),aurora*band);
+ hue=mix(hue,.63+.37*cos(vec3(0.,2.094,4.189)+p.y*1.4+clipT*.83),neon);
+ float rhythm=.86+.14*band+.26*echo(p.y*.137)+pulse*(.16+.09*lift);
+ return mix(rgb,hue*intensity,colorMix)*power*mix(1.,rhythm,music);
 }`;
   function canvas(w, h) {
     let el = document.createElement('canvas');
@@ -217,20 +226,39 @@ vec3 strand(vec3 rgb,vec3 p,float intensity){
         uniforms: { ...lightingParams, map: { value: tx } },
         vertexShader:
           'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: `varying vec3 dir;uniform sampler2D map;uniform float clipT,scheme,daylight,tintMix;uniform vec3 skyHue;
+        fragmentShader: `varying vec3 dir;
+uniform sampler2D map;
+uniform float clipT,windPhase,daylight,aurora,neon,canon,storm,pulse;
+uniform vec3 nightTop,nightRim;
 void main(){
  vec3 d=normalize(dir);
  float a=atan(d.x,-d.z),y=asin(d.y);
- vec3 c=texture2D(map,vec2(.5+a/6.2831853,.3+y*.63661977)).rgb;
- c=mix(c,skyHue*(1.15-.65*smoothstep(.04,.42,y)),tintMix);
- c=mix(c, mix(vec3(.78,.9,1.),vec3(.13,.44,.83),smoothstep(.03,.47,y)),daylight*.88);
- if(scheme==2.){
+ vec3 ink=texture2D(map,vec2(.5+a/6.2831853,.3+y*.63661977)).rgb;
+ // Match the painted gradient under the mountain peaks and stars, retaining their texture.
+ float f=smoothstep(.004,.311,y);
+ vec3 base=mix(vec3(.428,.476,.665),vec3(.147,.24,.47),clamp(y/.097,0.,1.));
+ base=mix(base,vec3(.043,.094,.275),clamp((y-.097)/.211,0.,1.));
+ vec3 sky=mix(nightRim,nightTop,f);
+ float moon=length(vec2(a-.253,y-.169));
+ float cloud=sin(a*16.-windPhase*.12+2.*sin(y*43.))+sin(y*104.+a*9.)+.6*sin(a*38.+y*150.-.18*windPhase);
+ sky+=vec3(.072,.068,.058)*smoothstep(.6,2.6,cloud)*(.95*daylight+.65*storm+.19);
+ float glimmer=1.+sin(clipT*2.+a*329.+y*93.)*.14+.068*pulse;
+ float fade=1.-(.95*daylight+.68*storm)*smoothstep(.03,.1,moon)*smoothstep(.085,.159,y);
+ vec3 c=sky+(ink-base)*fade*mix(1.,glimmer,smoothstep(.06,.085,moon)*smoothstep(.15,.62,ink.r));
+ c=mix(c,ink+vec3(.06,.035,.011)*daylight,1.-smoothstep(.033,.04,moon));
+ c+=daylight*vec3(.36,.23,.11)*exp(-moon*18.);
+ if(aurora>.003 || canon>.003){
   float z=a+.012*sin(a*34.+clipT*.41)+clipT*.038;
-  float h=.185+.040*sin(z*7.)+.029*cos(z*17.);
+  float h=.177+.040*sin(z*7.)+.029*cos(z*17.)+.012*sin(clipT*1.7+z*5.);
   float t=y-h;
   float k=smoothstep(-.021,.013,t)*exp(-max(0.,t)*11.);
   float shimmer=.88+.076*sin(z*113.)+.047*sin(a*261.);
-  c+=mix(vec3(.043,.69,.50),vec3(.423,.14,.67),smoothstep(.002,.12,t))*k*shimmer*.74;
+  vec3 ribbon=mix(vec3(.043,.69,.50),vec3(.423,.14,.67),smoothstep(.002,.12,t));
+  ribbon=mix(ribbon,mix(vec3(.8,.06,.61),vec3(.07,.72,1.),smoothstep(.0,.06,t)),neon);
+  float answer=y-.208-.027*sin(a*13.-clipT*.39);
+  vec3 veil=ribbon*k*shimmer*(.78+.08*pulse)*aurora;
+  veil+=vec3(.24,.22,.54)*exp(-22.*abs(answer))*(.36*canon+.45*neon);
+  c+=veil*smoothstep(.033,.072,moon);
  }
  gl_FragColor=vec4(c,1.);
 }`,
@@ -245,7 +273,7 @@ void main(){
 vec3 mist(vec3 rgb,float dist,vec3 p){
  float fd=max(0.,dist-22.);
  float f=1.-exp(-.013*fd-.00072*fd*fd);
- return mix(rgb,mix(vec3(.29,.38,.59),vec3(.30,.38,.59),smoothstep(0.,12.,p.y)),f);
+ return mix(rgb,nightRim*.91,f);
 }`;
   const vert = `
 varying vec3 P,N,C;
@@ -261,7 +289,7 @@ void main(){
   const frag = `
 varying vec3 P,N,C;
 varying vec2 ST;
-uniform float kind,daylight;
+uniform float kind;
 ${tintLights}
 ${fogGL}
 float hash(vec2 v){return fract(52.982*fract(dot(v,vec2(.06711056,.00583715))));}
@@ -272,7 +300,7 @@ void main(){
  float edge=pow(max(0.,1.-abs(dot(V,n))),3.);
  float radial=length(P.xz);
  vec3 L=vec3(.27,.34,.56)+n.y*vec3(.13,.13,.135)+vec3(.33,.365,.36)*nl+vec3(.20,.20,.20)*side;
- vec3 warm=vec3(1.,.53,.16);
+ vec3 warm=mix(vec3(1.,.53,.16),lampHue,.64*colorMix);
  vec3 T=vec3(0.,clamp(P.y,1.,6.),0.)-P;
  float td=length(T);
  L+=warm*max(0.,dot(normalize(T+.001),n)+.25)*1.08/(.47+.079*td*td);
@@ -280,12 +308,18 @@ void main(){
  L*=.59+.41*smoothstep(.0,.7,P.y);
  vec3 lamp=vec3(sign(P.x)*5.103,3.,2.769)-P;
  float bright=max(dot(n,normalize(lamp))+.17,0.)/(.52+dot(lamp,lamp));
- L+=vec3(1.,.55,.19)*bright*2.34;
+ L+=warm*bright*(2.34+.23*pulse);
+ L*=1.+(bounce-vec3(.765,.84,1.))*(.43+.15*max(0.,n.y));
  L+=daylight*vec3(.34,.32,.21);vec3 rgb=C*L;
  if(kind==1.){
   float glow=1.-smoothstep(.15,.72,length(ST-.5));
   rgb=C*(.915+.12*n.y+.04*abs(n.z))+vec3(.08,.113,.16)*glow;
   if(radial<3.6&&P.y>1.1){if(P.y>7.05)rgb*=starLit;else rgb=strand(rgb,P,1.07);}
+  else {
+   float ring=echo((radial-2.)*.097);
+   vec3 lit=mix(C,C*lampHue+.14*bounce,.44*colorMix);
+   rgb=mix(rgb,lit,.6)+lit*(ring*.17+pulse*.047-.12*quiet);
+  }
  }else if(kind==2.){
   vec3 r=reflect(-V,n);
   rgb=C*(.36+.58*L+.23*r.y)+C*.45*pow(max(0.,1.-abs(r.y-.12)),9.);
@@ -437,6 +471,7 @@ void main(){
  attribute vec4 cen,tint;varying vec2 st;varying vec3 tintV;void main(){
  vec4 p=modelViewMatrix*vec4(cen.xyz,1.);st=position.xy*2.;tintV=tint.rgb;
  if(length(cen.xz)<3.7&&cen.y>1.1&&cen.w<1.39)tintV=strand(tint.rgb,cen.xyz,tint.r);
+ else tintV*=mix(vec3(1.),lampHue*1.22,.36*colorMix)*(1.+.08*pulse-.21*daylight);
  p.xy+=position.xy*cen.w;p.z+=min(cen.w*.09,.26);gl_Position=projectionMatrix*p;}`,
       fragmentShader: `varying vec2 st;varying vec3 tintV;void main(){float r=length(st);float f=pow(max(0.,1.-r),3.);gl_FragColor=vec4(tintV*f*.70,1.);}`,
     });
@@ -676,10 +711,25 @@ void main(){
     let f = new T.Mesh(
       new T.PlaneGeometry(38, 38),
       new T.ShaderMaterial({
-        uniforms: { map: { value: ctex(floor) } },
+        uniforms: { ...lightingParams, map: { value: ctex(floor) } },
         vertexShader:
           'varying vec2 st; void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: 'varying vec2 st;uniform sampler2D map;void main(){gl_FragColor=texture2D(map,st);}',
+        fragmentShader: `varying vec2 st;
+uniform sampler2D map;
+uniform vec3 reflection;
+${tintLights}
+void main(){
+ vec2 p=(st-.5)*vec2(38.,-38.);
+ vec3 paper=texture2D(map,st).rgb;
+ float r=length(p);
+ float lamp=exp(-.35*dot(abs(p)-vec2(5.1,2.77),abs(p)-vec2(5.1,2.77)));
+ vec3 c=paper*(1.+(bounce-vec3(.765,.84,1.))*.58+vec3(.30,.24,.16)*daylight);
+ c+=lampHue*(lamp*(.055+.09*pulse)+echo((r-2.)*.105)*.073);
+ vec2 ahead=reflection.xz+.29*vec2(reflection.z,-reflection.x);
+ vec2 q=p-ahead;
+ c+=vec3(.24,.135,.037)*exp(-1.25*dot(q,q));
+ gl_FragColor=vec4(c,1.);
+}`,
       }),
     );
     f.rotation.x = -pi / 2;
@@ -1459,7 +1509,7 @@ void main(){
     });
   }
   function weather() {
-    let n = 2400,
+    let n = 3400,
       g = new T.BufferGeometry(),
       a = [];
     for (let i = 0; i < n; i++) a.push(rn(-20, 20), rn(0, 17), rn(-13, 18), rn(0.1, 1));
@@ -1471,12 +1521,34 @@ void main(){
       new T.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        uniforms: { t: unTime, pix: { value: renderer.getPixelRatio() } },
-        vertexShader: `attribute float rnd;uniform float t,pix;varying float opacity;
- void main(){vec3 p=position;p.y=mod(p.y-t*(rnd*.69+.59),17.);p.x+=sin(t*.69+p.z)*.412+cos(p.y*.8)*.21;
- vec4 cp=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp((rnd*.75+.25)*66./max(-cp.z,2.),1.,6.)*pix;
- gl_Position=projectionMatrix*cp;opacity=(rnd*.47+.36)*smoothstep(1.,8.,-cp.z)*smoothstep(.0,.75,p.y);}`,
-        fragmentShader: `varying float opacity;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,.978,.947,opacity*(1.-smoothstep(.16,.5,r)));}`,
+        uniforms: { ...lightingParams, pix: { value: renderer.getPixelRatio() } },
+        vertexShader: `attribute float rnd;
+uniform float clipT,pix,snowPhase,windPhase,snowfall,spring,storm;
+varying float opacity,petal,spin;
+void main(){
+ vec3 p=position;
+ float weight=fract(rnd*157.7);
+ petal=spring*smoothstep(.26,.34,rnd);
+ spin=clipT*(1.3+rnd*2.)+position.x*58.;
+ p.y=mod(p.y-snowPhase*(rnd*.69+.59),17.);
+ p.x=mod(p.x+20.+windPhase*(.62+.58*rnd),40.)-20.;
+ p.x+=sin(clipT*.69+p.z)*.412+cos(p.y*.8)*.21+petal*.245*sin(spin);
+ vec4 cp=modelViewMatrix*vec4(p,1.);
+ gl_PointSize=clamp((rnd*.75+.25)*(66.+87.*petal+49.*storm)/max(-cp.z,2.),1.,6.+7.*petal+3.*storm)*pix;
+ gl_Position=projectionMatrix*cp;
+ float density=1.-smoothstep(snowfall-.041,snowfall+.041,weight);
+ opacity=density*(rnd*.47+.36+petal*.2)*smoothstep(1.,8.,-cp.z)*smoothstep(.0,.75,p.y);
+}`,
+        fragmentShader: `varying float opacity,petal,spin;
+void main(){
+ vec2 s=gl_PointCoord-.5;
+ float c=cos(spin),k=sin(spin);
+ vec2 p=mat2(c,-k,k,c)*s;
+ p.y*=1.+petal*(.74+.54*sin(spin*.7));
+ float r=length(p);
+ vec3 col=mix(vec3(1.,.978,.947),vec3(1.,.60+p.x*.32,.74+p.x*.3),petal);
+ gl_FragColor=vec4(col,opacity*(1.-smoothstep(.16+.12*petal,.5,r)));
+}`,
       }),
     );
     flakes.frustumCulled = false;
@@ -1500,9 +1572,9 @@ void main(){
       new T.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        uniforms: { t: unTime, size: { value: par === scene ? 1 : 0.47 } },
-        vertexShader: `attribute float off;uniform float t,size;varying float opacity;void main(){float a=fract(t*.22/size+off);vec3 p=position;
- p.y+=a*2.93*size;p.x+=(-a*a*1.4+sin(a*9.+t)*.19)*size;vec4 cp=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*cp;
+        uniforms: { ...lightingParams, t: unTime, size: { value: par === scene ? 1 : 0.47 } },
+        vertexShader: `attribute float off;uniform float t,size,breeze;varying float opacity;void main(){float a=fract(t*.22/size+off);vec3 p=position;
+ p.y+=a*2.93*size;p.x+=(a*a*(size>.5?2.*breeze-.86:-1.6)+sin(a*9.+t)*.19)*size;vec4 cp=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*cp;
  gl_PointSize=(.42+a)*790.*size/-cp.z;opacity=.23*(1.-a);}`,
         fragmentShader: `varying float opacity;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(.89,.91,1.,opacity*(1.-smoothstep(.0,.48,r)));}`,
       }),
@@ -1519,7 +1591,7 @@ void main(){
   ground();
   finish();
   train();
-  const flakes = weather();
+  weather();
   smoke(smokestacks);
   smoke([v(0.466, 1.143, 0)], vehicles[0]);
   lampHaze = haze(bulbFlares);
@@ -1533,12 +1605,23 @@ void main(){
       obj.material.fog = false;
     }
   });
+  const animals = createAnimals(scene, clickables);
+  const wishes = createWishes(scene);
+  function wish(origin, kind) {
+    climate.cue();
+    if (motion) return;
+    const type = ['snow', 'star', 'lantern', 'lantern', 'snow', 'petal', 'star', 'star'][engine.state.effect];
+    wishes.launch(origin, kind ?? type);
+  }
   const previousFov = camera.fov;
   let angle = -0.365,
     running = !motion,
     sweep = 1,
     lastView = 0;
   const notes = [];
+  let priorEffect = -1,
+    blend = 1;
+  let lastColors, fromColors;
   function toggleTrain() {
     running = !running;
     engine.playChime(running ? 784 : 523, 0.54);
@@ -1549,6 +1632,8 @@ void main(){
     { name: '钟楼之夜', theta: 0.236, phi: 0.065, dist: 18.98, tx: -1.59, ty: 3.56, tz: 0 },
     { name: '雪中列车', theta: -0.21, phi: 0.056, dist: 14.33, tx: 0.98, ty: 1.72, tz: 0 },
     { name: '星光俯瞰', theta: 0.12, phi: 0.563, dist: 22.86, tx: 0, ty: 2.01, tz: 0 },
+    { name: '小狐狸', theta: -0.08, phi: 0.107, dist: 5.3, tx: -2.25, ty: 0.85, tz: 5.92 },
+    { name: '雪鹿', theta: 0.08, phi: 0.125, dist: 5.55, tx: 2.2, ty: 1.04, tz: 5.84 },
   ];
   return {
     group: scene,
@@ -1557,11 +1642,37 @@ void main(){
     views,
     useStudioBg: true,
     defaultEffect: 7,
-    minDist: 10.25,
+    get minDist() {
+      return engine.state.activeView >= 4 ? 3.95 : 10.25;
+    },
     maxDist: 23.6,
     customAction: { label: () => '写贺卡', isActive: () => false, onClick: openLetter },
+    onPianoKey(index) {
+      const lamp = lamps[index % lamps.length];
+      wish(v(lamp.x, lamp.y, lamp.z));
+    },
+    onMusicNote(index) {
+      // Send up a wish from each side of the square on alternating phrases.
+      if (motion || index % 8 !== 0) return;
+      const lamp = lamps[(index / 8) % lamps.length];
+      const origin = index === 0 ? bulbs[0].getWorldPosition(v()) : v(lamp.x, lamp.y, lamp.z);
+      wish(origin);
+    },
+    onInteraction({ object }) {
+      const { kind } = object.userData;
+      if (kind === 'fox' || kind === 'deer') {
+        animals.greet(kind);
+        engine.playChime(kind === 'fox' ? 1175 : 880, 0.5);
+        wish(animals[kind].getWorldPosition(v()).add(v(0, kind === 'fox' ? 0.93 : 1.55, 0)));
+      } else if (['treeLed', 'lamp', 'rail', 'snowman'].includes(kind)) {
+        wish(object.getWorldPosition(v()), kind === 'snowman' ? 'snow' : undefined);
+      }
+    },
     onCustomHit({ object }) {
       switch (object.userData.kind) {
+        case 'fox':
+        case 'deer':
+          return true;
         case 'rail':
           toggleTrain();
           break;
@@ -1602,28 +1713,35 @@ void main(){
         lastView = engine.state.activeView;
         if (lastView === 2) angle = -0.151;
       }
-      if (running) angle = (angle + dt * 0.262) % tau;
+      const mood = climate.step(dt, engine.state, ef);
+      if (running) angle = (angle + dt * 0.262 * mood.speed) % tau;
       moveTrain(angle);
-      if (!motion) unTime.value += dt * (1 + engine.state.blizzardBurst);
-      const fade = 1 - Math.exp(-dt * 3);
-      lightingParams.daylight.value = mix(lightingParams.daylight.value, ef.day ? 1 : 0, fade);
-      lightingParams.tintMix.value = mix(
-        lightingParams.tintMix.value,
-        [0, 0.14, 0.59, 0.37, 0.41, 0.63, 0.51, 0][ef.id],
-        fade,
-      );
-      lightingParams.skyHue.value.set(ef.mid).convertLinearToSRGB();
-      lightingParams.scheme.value = ef.id === 1 ? 2 : ef.id === 6 ? 3 : 0;
+      const front = vehicles[0].position;
+      mood.trainX = front.x;
+      mood.trainZ = front.z;
+      mood.running = running;
+      lightingParams.reflection.value.copy(front);
+      unTime.value = mood.time;
       lightingParams.power.value = sq(briK);
-      flakes.geometry.setDrawRange(
-        0,
-        Math.min(2400, Math.floor(1100 + ef.snow * 960 + engine.state.blizzardBurst * 900)),
+      wishes.update(dt, mood);
+      mood.look = Math.max(mood.look, wishes.look);
+      animals.update(dt, mood);
+      // Blend only between presets. Individual LED painting remains immediate.
+      if (priorEffect !== ef.id) {
+        priorEffect = ef.id;
+        fromColors = lastColors;
+        blend = fromColors && !motion ? 0 : 1;
+      }
+      blend = engine.state.customActive ? 1 : Math.min(1, blend + dt * 1.5);
+      const levels = bulbs.map((_, i) =>
+        engine.evalLedRgb(i, t).map((c, j) => (blend < 1 ? mix(fromColors[i][j], c * briK, blend) : c * briK)),
       );
-      const levels = bulbs.map((_, i) => engine.evalLedRgb(i, t).map((c) => c * briK));
+      lastColors = levels;
       lightingParams.starLit.value = Math.max(...levels[0]);
       setLights(levels);
     },
     dispose() {
+      wishes.dispose();
       notes.forEach(clearTimeout);
       camera.fov = previousFov;
       camera.updateProjectionMatrix();
