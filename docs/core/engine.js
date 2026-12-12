@@ -2,9 +2,14 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // ==================== HARDWARE BLE & CONSTANTS ====================
-export const BLE_SVC    = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
-export const BLE_CMD    = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
-export const BLE_DOODLE = 'd8de624e-140f-4a22-8594-e2216b84a5f2';
+// Keep these in sync with firmware/CyberXmasTree/CyberXmasTree.ino.
+export const BLE_SVC    = '12250001-2026-4c45-4458-4d4153545245';
+export const BLE_CMD    = '12250002-2026-4c45-4458-4d4153545245';
+export const BLE_DOODLE = '12250004-2026-4c45-4458-4d4153545245';
+
+// Sky presets and the firmware's animation table use different ordering.
+// Rainbow, Aurora, Candle, Gold, Snow, Candy, Sparkle and Auto Showcase.
+const DEVICE_EFFECT = [1, 4, 5, 0, 2, 3, 6, 7];
 
 export const EFFECTS = [
   { id:0, short:'晴雪冬昼', day:true,  zen:'#2b74c7', mid:'#6eb3eb', hor:'#d5ecfa', fog:'#b8dcf2', fogD:0.0055, key:'#fff6e0', keyI:2.15, fill:'#8ec5f8', fillI:0.75, hemiS:'#cbe7ff', hemiG:'#5a6b7c', hemiI:0.95, aurora:0.0,  lanterns:0.0,  snow:0.65, sakura:0.0, dot:'#38bdf8', accent:'#38bdf8' },
@@ -399,29 +404,131 @@ export class StudioEngine {
   }
 
   // ==================== BLE & AUDIO ====================
-  async sendCmd(str) {
-    if (!this.cmdChar) return;
-    try { await this.cmdChar.writeValueWithoutResponse(new TextEncoder().encode(str)); } catch (_) {}
+  // All characteristics share one GATT link. Keep complete bitmap transfers together.
+  _bleWrite(channel, packets) {
+    if (!channel) return Promise.resolve(false);
+    const current = () => channel === this.cmdChar || channel === this.doodleChar;
+    this.bleQueue = (this.bleQueue || Promise.resolve()).then(async () => {
+      const write = channel.writeValueWithResponse || channel.writeValueWithoutResponse;
+      for (const packet of packets) {
+        if (!current()) return false;
+        await write.call(channel, packet);
+      }
+      return current();
+    }).catch(() => {
+      if (current()) this.onToast('蓝牙写入失败，请检查设备连接后重试');
+      return false;
+    });
+    return this.bleQueue;
+  }
+
+  sendCmd(...commands) {
+    const encoder = new TextEncoder();
+    return this._bleWrite(this.cmdChar, commands.map(cmd => {
+      if (/^E:[0-7]$/.test(cmd)) cmd = 'E:' + DEVICE_EFFECT[Number(cmd.slice(2))];
+      // The web slider spans 15..120. The firmware accepts five speed steps.
+      if (cmd.startsWith('S:')) cmd = 'S:' + clamp(Math.round(1 + (+cmd.slice(2) - 15) * 4 / 105), 1, 5);
+      return encoder.encode(cmd);
+    }));
+  }
+
+  sendDoodle(canvas) {
+    const data = canvas.getContext('2d').getImageData(0, 0, 128, 64).data;
+    // Adafruit_GFX drawBitmap uses horizontal scan lines, most significant bit first.
+    const packets = Array.from({ length: 8 }, (_, i) => {
+      const bytes = new Uint8Array(129);
+      bytes[0] = i;
+      for (let k = 0; k < 1024; k++) {
+        const p = (1024 * i + k) * 4;
+        if (data[p] + data[p + 1] + data[p + 2] > 100) {
+          bytes[1 + (k >> 3)] |= 0x80 >> (k & 7);
+        }
+      }
+      return bytes;
+    });
+    return this._bleWrite(this.doodleChar, packets);
+  }
+
+  sendCard() {
+    const { name, msg } = this.state;
+    this.bitmapCard = false;
+    if (/^[ -~]{0,16}$/.test(name) && /^[ -~]{0,20}$/.test(msg)) {
+      return this.sendCmd('N:' + name, 'M:' + msg);
+    }
+    // The firmware's built-in font only covers Latin text. Rasterize other cards
+    // without overwriting the user's drawing or storing truncated UTF-8 on the tree.
+    const card = document.createElement('canvas');
+    card.width = 128; card.height = 64;
+    const ctx = card.getContext('2d');
+    ctx.fillStyle = 'black'; ctx.fillRect(0, 0, 128, 64);
+    ctx.fillStyle = 'white'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    let lines, size;
+    for (size = 15; size >= 10; size--) {
+      ctx.font = size + 'px sans-serif';
+      lines = [];
+      for (const text of [name, msg]) {
+        let line = '';
+        for (const ch of text) {
+          if (ctx.measureText(line + ch).width > 126) { lines.push(line); line = ''; }
+          line += ch;
+        }
+        lines.push(line);
+      }
+      if (lines.length * (size + 2) <= 64 || size === 10) break;
+    }
+    const step = Math.min(size + 3, 64 / lines.length);
+    lines.forEach((line, i) => ctx.fillText(line, 64, 32 + (i - (lines.length - 1) / 2) * step));
+    this.bitmapCard = true;
+    return this.sendDoodle(card);
+  }
+
+  sendPage() {
+    // The device's built-in card page cannot show the rasterized greeting.
+    if (this.state.page === 0 && this.bitmapCard) return this.sendCard();
+    return this.sendCmd('G:' + this.state.page);
+  }
+
+  _syncPaint() {
+    return this.sendCmd(...this.state.customColors.map((rgb, i) => `P:${i},${rgb.join(',')}`));
   }
 
   async connectBle(btnEl) {
     if (!navigator.bluetooth) { this.onToast('请使用 Chrome / Edge 启用 Web 蓝牙'); return; }
+    if (this.bleConnecting) return;
+    if (this.bleDevice?.gatt.connected) { this.bleDevice.gatt.disconnect(); return; }
+    this.bleConnecting = true;
+    let dev;
     try {
-      const dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'CyberXmasTree' }], optionalServices: [BLE_SVC] });
+      dev = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [BLE_SVC] }, { namePrefix: 'CyberXmasTree' }],
+        optionalServices: [BLE_SVC]
+      });
       const srv = await dev.gatt.connect();
       const svc = await srv.getPrimaryService(BLE_SVC);
-      this.cmdChar = await svc.getCharacteristic(BLE_CMD);
+      const cmd = await svc.getCharacteristic(BLE_CMD);
       this.doodleChar = await svc.getCharacteristic(BLE_DOODLE);
-      btnEl.classList.add('connected'); btnEl.title = '已连接 ' + dev.name;
+      this.cmdChar = cmd;
+      this.bleDevice = dev;
+      this.bleQueue = Promise.resolve();
+      btnEl.classList.add('connected'); btnEl.title = '断开 ' + (dev.name || 'CyberXmasTree');
       dev.addEventListener('gattserverdisconnected', () => {
-        this.cmdChar = this.doodleChar = null;
-        btnEl.classList.remove('connected');
+        if (this.cmdChar !== cmd) return;
+        this.bleDevice = this.cmdChar = this.doodleChar = null;
+        btnEl.classList.remove('connected'); btnEl.title = '连接实体圣诞树蓝牙';
         this.onToast('蓝牙已断开');
-      });
-      this.onToast('已连接 ' + dev.name);
-      await this.sendCmd(`E:${this.state.effect}`);
+      }, { once: true });
+      this.onToast('已连接 ' + (dev.name || 'CyberXmasTree'));
+      const s = this.state;
+      if (s.customActive) this._syncPaint();
+      else this.sendCmd(`E:${s.effect}`);
+      this.sendCmd(`B:${s.brightness}`, `S:${s.speed}`, `V:${s.volume}`, `T:${s.song},${+s.playing}`);
+      if (s.page < 4) this.sendPage();
+      await this.bleQueue;
     } catch (e) {
-      if (e.name !== 'NotFoundError') this.onToast('蓝牙连接已取消');
+      if (dev?.gatt.connected) dev.gatt.disconnect();
+      if (dev || e.name !== 'NotFoundError') this.onToast('连接失败，请检查 CyberXmasTree 固件和蓝牙权限');
+    } finally {
+      this.bleConnecting = false;
     }
   }
 
@@ -583,6 +690,7 @@ export class StudioEngine {
     // Apply world default lighting/atmosphere preferences
     if (typeof w.defaultEffect === 'number') {
       this.state.effect = w.defaultEffect;
+      if (this.cmdChar && !this.state.customActive) this.sendCmd(`E:${w.defaultEffect}`);
     }
     this.skyDome.visible = w.useStudioBg ? false : true;
     this.auroraGroup.visible = w.useStudioBg ? false : true;
@@ -658,13 +766,33 @@ export class StudioEngine {
   // ==================== INPUT HANDLING (ORBIT + FP + RAYCAST) ====================
   _bindInputs() {
     const c = this.canvas;
+    const pointers = new Map();
+    const gap = () => {
+      const [a, b] = pointers.values();
+      return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+    };
     c.addEventListener('pointerdown', e => {
+      pointers.set(e.pointerId, e);
+      if (pointers.size > 1) {
+        this.cam.drag = false;
+        c.classList.remove('drag');
+        return;
+      }
       if (this.onCanvasPointerDown) this.onCanvasPointerDown();
       this.cam.drag = true; this.cam.px = e.clientX; this.cam.py = e.clientY;
       this.cam.moved = 0; this.cam.downT = performance.now();
       c.classList.add('drag');
     });
     window.addEventListener('pointermove', e => {
+      if (!pointers.has(e.pointerId)) return;
+      if (pointers.size > 1 && !this.state.fpMode) {
+        const before = gap();
+        pointers.set(e.pointerId, e);
+        const w = this.currentWorld;
+        this.cam.goal.dist = clamp(this.cam.goal.dist * before / gap(), w?.minDist || 8, w?.maxDist || 95);
+        return;
+      }
+      pointers.set(e.pointerId, e);
       if (!this.cam.drag) return;
       const dx = e.clientX - this.cam.px, dy = e.clientY - this.cam.py;
       this.cam.px = e.clientX; this.cam.py = e.clientY;
@@ -678,7 +806,13 @@ export class StudioEngine {
         this.cam.goal.phi = clamp(this.cam.goal.phi + dy * 0.0046, 0.06, 1.30);
       }
     });
+    window.addEventListener('pointercancel', e => {
+      pointers.delete(e.pointerId);
+      this.cam.drag = false;
+      c.classList.remove('drag');
+    });
     window.addEventListener('pointerup', e => {
+      if (!pointers.delete(e.pointerId)) return;
       if (!this.cam.drag) return;
       this.cam.drag = false; c.classList.remove('drag');
       if (this.cam.moved < 7 && performance.now() - this.cam.downT < 420) {
@@ -726,10 +860,16 @@ export class StudioEngine {
       }
       if (ud.kind === 'treeLed') {
         const idx = ud.ledIndex;
-        const col = new THREE.Color(this.state.paintColor);
+        // Preserve the other fourteen lamps on the first stroke.
+        if (!this.state.customActive) {
+          this.state.customColors = this.state.customColors.map((_, i) =>
+            this.evalLedRgb(i, this.clock.elapsedTime).map(c => Math.round(255 * c)));
+        }
+        const col = new THREE.Color(this.state.paintColor).convertLinearToSRGB();
         this.state.customColors[idx] = [Math.round(col.r * 255), Math.round(col.g * 255), Math.round(col.b * 255)];
+        if (this.state.customActive) this.sendCmd(`P:${idx},${this.state.customColors[idx].join(',')}`);
+        else this._syncPaint();
         this.state.customActive = true;
-        this.sendCmd(`P:${idx},${this.state.customColors[idx][0]},${this.state.customColors[idx][1]},${this.state.customColors[idx][2]}`);
         const wp = new THREE.Vector3(); hit.object.getWorldPosition(wp);
         this.spawnParticles(wp, this.state.paintColor, 20, 2.8, false);
         this.playChime(523.25 + idx * 45, 0.45);
@@ -749,7 +889,7 @@ export class StudioEngine {
       }
       if (ud.kind === 'oledScreen') {
         this.state.page = (this.state.page + 1) % 4;
-        this.sendCmd('G:' + this.state.page);
+        this.sendPage();
         this.playChime(880, 0.35);
         this.onToast('🖥️ 切换广场 OLED 巨幕频道');
         return;
@@ -937,6 +1077,8 @@ export class StudioEngine {
           this.cam.goal.tx = ch.x; this.cam.goal.ty = ch.y; this.cam.goal.tz = ch.z;
           this.cam.goal.theta = ch.theta;
         }
+      } else if (w?.constrainOrbit) {
+        w.constrainOrbit(this.cam.goal, dt, this.state.autoCam && !this.cam.drag);
       } else if (this.state.autoCam && !this.cam.drag) {
         this.cam.goal.theta += dt * 0.08;
       }

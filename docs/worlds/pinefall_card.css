@@ -1,0 +1,38 @@
+#pinefall-letter {
+  margin: auto;
+  border: none;
+  width: min(400px, 92vw);
+  max-height: 94dvh;
+  padding: 12px;
+  color: #372929;
+  background: radial-gradient(ellipse, #fff9e9, #faedd0);
+  border-radius: 13px;
+  box-shadow: 0 17px 58px #030b29a8;
+  text-align: center;
+}
+#pinefall-letter::backdrop { background: #050c2082; backdrop-filter: blur(3px); }
+#pinefall-letter button { cursor: pointer; border: 0; }
+#pinefall-letter .dismiss { position: absolute; right: 18px; top: 18px; width: 32px; height: 32px; background: transparent; color: #705638; font-size: 22px; }
+#pinefall-letter .stationery { border: 1px solid #b48a58; outline: 1px solid #b48a5850; outline-offset: -5px; padding: 20px; }
+#pinefall-letter svg { color: #20594c; }
+#pinefall-letter h2 { font: italic clamp(24px,7vw,33px)/1.4 Georgia,serif; color: #96292d; margin: 4px 0 13px; }
+#pinefall-letter input, #pinefall-letter textarea {
+  display: block;
+  width: 100%;
+  padding: 4px;
+  border: none;
+  border-bottom: 1px dashed #a77e4c70;
+  color: inherit;
+  background: transparent;
+  user-select: text;
+  font: 18px/1.65 "Kaiti SC", "STKaiti", "KaiTi", serif;
+  resize: none;
+}
+#pinefall-letter [readonly] { border-color: transparent; }
+#pinefall-letter [name=sender] { text-align: right; }
+#pinefall-letter [name=sender]:read-only:placeholder-shown { display: none; }
+#pinefall-letter small { display: block; margin-top: 20px; letter-spacing: 3px; font: 11px Georgia; color: #94723f; }
+#pinefall-letter .buttons { display: flex; gap: 9px; margin-top: 12px; }
+#pinefall-letter .buttons button { flex: 1; color: #fff5df; background: #194f43; height: 41px; border-radius: 9px; }
+#pinefall-letter .buttons [name=send] { background: #e9ddc3; color: #372929; }
+#pinefall-letter p:not(:empty) { margin-top: 10px; line-height: 1.6; font-size: 12px; color: #725740; }
