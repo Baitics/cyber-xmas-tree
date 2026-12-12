@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <title>CyberXmas · 冬日圣诞世界</title>
 <link rel="stylesheet" href="./worlds/pinefall_card.css">
+<link rel="stylesheet" href="./worlds/pinefall_scenes.css">
 <style>
   :root {
     --glass: rgba(14, 18, 28, 0.56);
@@ -89,6 +90,7 @@
 
   /* Bottom Apple Collapsible Dock + Drawer */
   .dock-wrap {
+    pointer-events: none;
     position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
     z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 10px;
     max-width: calc(100vw - 24px);
@@ -118,6 +120,7 @@
   .pane.active { display: block; }
 
   .dock {
+    pointer-events: auto;
     display: inline-flex; align-items: center; gap: 4px; padding: 4px;
     border-radius: 999px; background: var(--glass); border: 1px solid var(--bd);
     backdrop-filter: blur(26px) saturate(175%); -webkit-backdrop-filter: blur(26px) saturate(175%);
@@ -256,6 +259,15 @@
       <button class="dr-close" id="drClose">✕</button>
     </div>
 
+    <div class="pane" id="pane-scenes">
+      <div id="scenePresets"></div>
+      <div class="row" id="sceneTransport">
+        <small id="sceneNow"></small>
+        <button id="sceneStop" class="btn-sub" hidden>停播</button>
+        <button id="sceneAuto" class="btn-main" aria-pressed="false">按曲连播</button>
+      </div>
+    </div>
+
     <div class="pane" id="pane-views">
       <div class="grid2" id="viewsGrid"></div>
       <div class="hint">拖拽旋转 · 滚轮缩放 · 点击树灯/顶星/路灯/巨幕交互</div>
@@ -309,6 +321,7 @@
   </div>
 
   <div class="dock">
+    <button class="dock-btn" id="sceneButton" data-drawer="scenes" hidden>情景</button>
     <button class="dock-btn" data-drawer="views">视角</button>
     <button class="dock-btn" data-drawer="lights">灯效</button>
     <button class="dock-btn" data-drawer="music">音乐</button>
@@ -326,6 +339,7 @@ import { createOnsenWorld } from './worlds/world_onsen.js';
 import { createGlobeWorld } from './worlds/world_globe.js';
 import { createPinefallWorld } from './worlds/world_pinefall.js';
 import { installPostbox } from './worlds/pinefall_card.js';
+import { installScenes } from './worlds/pinefall_scenes.js';
 
 let toastT = null;
 function toast(msg) {
@@ -340,7 +354,7 @@ dCtx.fillStyle = '#000'; dCtx.fillRect(0, 0, 128, 64);
 
 const drawer = document.getElementById('drawer');
 let activeDrawer = null;
-const TITLES = { views:'相机视角', lights:'天象与 15 颗树灯', music:'八音盒旋律', oled:'广场 OLED 巨幕' };
+const TITLES = { scenes:'松雪小镇 · 情景音乐盒', views:'相机视角', lights:'天象与 15 颗树灯', music:'八音盒旋律', oled:'广场 OLED 巨幕' };
 function closeDrawer() {
   drawer.classList.remove('open');
   document.querySelectorAll('[data-drawer]').forEach(x => x.classList.remove('on'));
@@ -360,13 +374,18 @@ const engine = new StudioEngine({
     const d = document.getElementById('skyDot');
     d.style.background = e.dot; d.style.boxShadow = `0 0 8px ${e.dot}`;
     renderEffectsUI();
+    scenes.refresh();
   },
   onViewsUpdate: (views) => {
     const g = document.getElementById('viewsGrid');
+    document.querySelector('#pane-views .hint').textContent = engine.state.worldKey === 'pinefall'
+      ? '点狐狸或雪鹿打招呼，点小火车停靠或发车'
+      : '拖拽旋转 · 滚轮缩放 · 点击树灯/顶星/路灯/巨幕交互';
     g.innerHTML = views.map((v, i) => `<button class="card-btn v-btn ${engine.state.activeView === i ? 'on' : ''}" data-v="${i}">${v.name}</button>`).join('');
     g.querySelectorAll('.v-btn').forEach(b => b.onclick = () => {
       engine.setView(+b.dataset.v);
       g.querySelectorAll('.v-btn').forEach((x, idx) => x.classList.toggle('on', idx === engine.state.activeView));
+      if (engine.state.worldKey === 'pinefall' && engine.state.activeView >= 4) closeDrawer();
     });
   },
   onCustomActionUpdate: (act) => {
@@ -384,6 +403,7 @@ engine.registerWorld('nordic', createNordicWorld);
 engine.registerWorld('onsen', createOnsenWorld);
 engine.registerWorld('globe', createGlobeWorld);
 const postbox = installPostbox(engine, closeDrawer, renderSongsUI);
+const scenes = installScenes(engine, EFFECTS, renderSongsUI, closeDrawer);
 engine.registerWorld('pinefall', studio => createPinefallWorld(studio, postbox.open));
 
 // Top-center world switcher
@@ -406,6 +426,7 @@ btnWorldAction.onclick = () => {
 };
 
 document.getElementById('btnCycleSky').onclick = () => {
+  scenes.cancel();
   engine.setEffect((engine.state.effect + 1) % EFFECTS.length);
   toast(`🌌 切换天象：${EFFECTS[engine.state.effect].short}`);
 };
@@ -429,6 +450,7 @@ document.querySelectorAll('[data-drawer]').forEach(btn => {
     const id = btn.dataset.drawer;
     if (activeDrawer === id && drawer.classList.contains('open')) { closeDrawer(); return; }
     activeDrawer = id;
+    drawer.scrollTop = 0;
     document.querySelectorAll('[data-drawer]').forEach(x => x.classList.remove('on'));
     btn.classList.add('on');
     document.getElementById('drTitle').textContent = TITLES[id];
@@ -442,7 +464,10 @@ document.getElementById('drClose').onclick = closeDrawer;
 function renderEffectsUI() {
   const g = document.getElementById('effectsGrid');
   g.innerHTML = EFFECTS.map(e => `<button class="card-btn ${engine.state.effect === e.id ? 'on' : ''}" data-e="${e.id}">${e.short}</button>`).join('');
-  g.querySelectorAll('.card-btn').forEach(b => b.onclick = () => engine.setEffect(+b.dataset.e));
+  g.querySelectorAll('.card-btn').forEach(b => b.onclick = () => {
+    scenes.cancel();
+    engine.setEffect(+b.dataset.e);
+  });
 }
 renderEffectsUI();
 
@@ -451,6 +476,7 @@ function renderSongsUI() {
   g.innerHTML = SONGS.map(s => `<button class="card-btn ${engine.state.song === s.id ? 'on' : ''}" data-s="${s.id}">${s.name}</button>`).join('');
   g.querySelectorAll('.card-btn').forEach(b => b.onclick = () => {
     engine.state.song = +b.dataset.s; engine.seqIdx = 0; renderSongsUI();
+    scenes.cancel();
     if (engine.state.playing) engine.startMusic();
   });
 }
@@ -462,6 +488,7 @@ PALETTE.forEach(c => {
   d.className = 'sw' + (c === engine.state.paintColor ? ' on' : '');
   d.style.background = c; d.style.color = c;
   d.onclick = () => {
+    scenes.cancel();
     engine.state.paintColor = c;
     palEl.querySelectorAll('.sw').forEach(x => x.classList.remove('on'));
     d.classList.add('on');
@@ -471,10 +498,11 @@ PALETTE.forEach(c => {
 
 const PIANO_KEYS = [['C5',523.25],['D5',587.33],['E5',659.25],['F5',698.46],['G5',783.99],['A5',880],['B5',987.77],['C6',1046.5],['D6',1174.7],['E6',1318.5]];
 const pianoEl = document.getElementById('piano');
-PIANO_KEYS.forEach(([lbl, hz]) => {
+PIANO_KEYS.forEach(([lbl, hz], keyIndex) => {
   const k = document.createElement('div'); k.className = 'pkey'; k.textContent = lbl;
   const hit = () => {
     k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 130);
+    engine.currentWorld?.onPianoKey?.(keyIndex);
     if (!engine.cmdChar) engine.playChime(hz, 0.85);
     else { engine.sendCmd(`K:${hz.toFixed(1)}`); engine.playChime(hz, 0.25); }
   };
@@ -485,7 +513,7 @@ PIANO_KEYS.forEach(([lbl, hz]) => {
 document.getElementById('briSlider').oninput = e => { engine.state.brightness = +e.target.value; document.getElementById('briVal').textContent = engine.state.brightness; engine.sendCmd(`B:${engine.state.brightness}`); };
 document.getElementById('spdSlider').oninput = e => { engine.state.speed = +e.target.value; document.getElementById('spdVal').textContent = engine.state.speed; engine.sendCmd(`S:${engine.state.speed}`); };
 document.getElementById('volSlider').oninput = e => { engine.state.volume = +e.target.value; document.getElementById('volVal').textContent = engine.state.volume + '%'; engine.sendCmd(`V:${engine.state.volume}`); };
-document.getElementById('btnPlay').onclick = () => { engine.startMusic(); toast('♪ ' + SONGS[engine.state.song].name); };
+document.getElementById('btnPlay').onclick = () => { scenes.cancel(); engine.startMusic(); toast('♪ ' + SONGS[engine.state.song].name); };
 document.getElementById('btnStop').onclick = () => engine.stopMusic();
 
 document.getElementById('btnSendText').onclick = async () => {

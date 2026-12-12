@@ -560,7 +560,9 @@ export class StudioEngine {
     const step = () => {
       if (!this.state.playing) return;
       const s = SONGS[this.state.song], beatMs = 60000 / s.bpm;
+      if (this.seqIdx > 0 && this.seqIdx % s.notes.length === 0 && this.onSongLoop?.()) return;
       const [m, d, b] = s.notes[this.seqIdx % s.notes.length];
+      if (m) this.currentWorld?.onMusicNote?.(this.seqIdx % s.notes.length, m, d);
       if (m) this.playChime(m, 0.82);
       if (b) this.playChime(b, 0.40);
       this.seqIdx++;
@@ -854,6 +856,7 @@ export class StudioEngine {
     if (hits.length) {
       const hit = hits[0];
       const ud = hit.object.userData || {};
+      w.onInteraction?.(hit);
       if (ud.kind === 'lamp') {
         this.triggerLampEffect(w.lamps?.[ud.lampIdx]);
         return;
@@ -870,6 +873,7 @@ export class StudioEngine {
         if (this.state.customActive) this.sendCmd(`P:${idx},${this.state.customColors[idx].join(',')}`);
         else this._syncPaint();
         this.state.customActive = true;
+        this.onPaint?.();
         const wp = new THREE.Vector3(); hit.object.getWorldPosition(wp);
         this.spawnParticles(wp, this.state.paintColor, 20, 2.8, false);
         this.playChime(523.25 + idx * 45, 0.45);
