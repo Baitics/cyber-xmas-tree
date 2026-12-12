@@ -2,274 +2,295 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-<title>星雪跨界冬日镇 · Lumina Winter Valley — CyberXmasTree</title>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  }
-}
-</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>CyberXmas · 冬日圣诞世界</title>
 <style>
   :root {
-    --glass: rgba(14, 18, 28, 0.52);
-    --glass-hi: rgba(14, 18, 30, 0.78);
-    --rim: rgba(255, 255, 255, 0.16);
+    --glass: rgba(14, 18, 28, 0.56);
+    --glass-hi: rgba(20, 26, 40, 0.74);
+    --bd: rgba(255, 255, 255, 0.16);
+    --tx: rgba(255, 255, 255, 0.94);
+    --sub: rgba(255, 255, 255, 0.62);
     --gold: #f5d487;
-    --gold-soft: #fff2cc;
-    --text: rgba(255, 255, 255, 0.94);
-    --muted: rgba(235, 240, 250, 0.56);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
-    background: #040710;
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
-    -webkit-font-smoothing: antialiased;
-    user-select: none;
+    width: 100%; height: 100%; overflow: hidden; background: #070c18;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--tx); user-select: none;
   }
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
   #stage.drag { cursor: grabbing; }
 
-  #loader {
-    position: fixed; inset: 0; z-index: 90;
-    background: radial-gradient(circle at 50% 45%, #111a2e 0%, #040710 76%);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    transition: opacity .85s cubic-bezier(.22,1,.36,1), visibility .85s;
-  }
-  #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
-  .ld-ring {
-    width: 42px; height: 42px; border-radius: 50%;
-    border: 1.5px solid rgba(255,255,255,.12); border-top-color: var(--gold);
-    animation: spin 1s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .ld-title { font-size: 14px; font-weight: 500; letter-spacing: 5px; color: rgba(255,255,255,.92); }
-  .ld-bar { width: 148px; height: 2px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
-  .ld-fill { width: 10%; height: 100%; background: linear-gradient(90deg, #ffe7ad, #7dd3fc); transition: width .22s ease; }
-
-  /* Whisper-Quiet Top-Left Title */
-  .plaque {
-    position: fixed; top: 22px; left: 24px; z-index: 20; pointer-events: none;
-    display: flex; align-items: center; gap: 10px;
-  }
-  .plaque h1 {
-    font-size: 15px; font-weight: 600; letter-spacing: 2.5px; color: rgba(255,255,255,.92);
-    text-shadow: 0 2px 18px rgba(0,0,0,.7);
-  }
-  .sky-pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 10px; border-radius: 999px;
-    background: var(--glass); border: 0.5px solid var(--rim);
-    backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
-    font-size: 11px; font-weight: 500; color: rgba(255,255,255,.86);
-  }
-  .sky-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
-
-  /* Top-Right Apple Orbs */
-  .top-actions {
-    position: fixed; top: 20px; right: 22px; z-index: 25;
-    display: flex; align-items: center; gap: 8px;
-  }
-  .orb-btn {
-    appearance: none; width: 36px; height: 36px; border-radius: 50%;
-    border: 0.5px solid var(--rim); background: var(--glass);
-    color: var(--text); font-size: 14px; cursor: pointer;
-    backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
-    display: grid; place-items: center; position: relative;
-    transition: transform .22s cubic-bezier(.22,1,.36,1), background .2s, border-color .2s;
-    box-shadow: 0 4px 18px rgba(0,0,0,.28), inset 0 0.5px 0 rgba(255,255,255,.22);
-  }
-  .orb-btn:hover { transform: scale(1.06); background: var(--glass-hi); border-color: rgba(255,255,255,.32); }
-  .orb-btn.on { border-color: rgba(245,212,135,.68); color: var(--gold-soft); }
-  .ble-dot {
-    position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%;
-    background: #fbbf24; box-shadow: 0 0 6px #fbbf24;
-  }
-  .orb-btn.connected .ble-dot { background: #34d399; box-shadow: 0 0 8px #34d399; }
-
-  /* Apple Liquid-Glass Collapsible Capsule */
-  .apple-wrap {
-    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30;
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
-    width: min(388px, calc(100vw - 24px));
+  /* Subtle top bar */
+  .top-bar {
+    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
     pointer-events: none;
   }
-  .sheet {
-    width: 100%; max-height: 0; opacity: 0; overflow: hidden;
-    transform: translateY(14px) scale(0.96); transform-origin: bottom center;
-    border-radius: 24px;
-    background: rgba(12, 16, 26, 0.78);
-    border: 0.5px solid var(--rim);
-    backdrop-filter: blur(32px) saturate(190%); -webkit-backdrop-filter: blur(32px) saturate(190%);
-    box-shadow: 0 24px 60px rgba(0,0,0,.55), inset 0 0.5px 0 rgba(255,255,255,.22);
-    transition: max-height .42s cubic-bezier(.22,1,.36,1), opacity .26s ease, transform .38s cubic-bezier(.22,1,.36,1);
-    pointer-events: none;
+  .top-left, .top-right { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+  .pill-glass {
+    display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px;
+    border-radius: 999px; background: var(--glass); border: 1px solid var(--bd);
+    backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.24);
+    font-size: 12.5px; font-weight: 500; color: var(--tx);
   }
-  .sheet.open { max-height: 400px; opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
-  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px 8px; }
-  .sheet-head h2 { font-size: 12.5px; font-weight: 600; letter-spacing: .6px; color: rgba(255,255,255,.88); }
-  .sh-close {
+  .brand-name { font-weight: 600; letter-spacing: 0.4px; }
+  .sky-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.10); border: none; color: var(--tx); font-size: 11.5px;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .sky-btn:hover { background: rgba(255, 255, 255, 0.20); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+
+  /* Top-Center 4-World Style Switcher */
+  .world-switcher {
+    pointer-events: auto;
+    display: inline-flex; align-items: center; gap: 3px; padding: 3px;
+    border-radius: 999px; background: var(--glass); border: 1px solid var(--bd);
+    backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  }
+  .w-tab {
+    border: none; background: transparent; color: var(--sub);
+    padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); white-space: nowrap;
+  }
+  .w-tab:hover { color: var(--tx); background: rgba(255, 255, 255, 0.08); }
+  .w-tab.on {
+    background: rgba(255, 255, 255, 0.92); color: #0e1420; font-weight: 600;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  }
+
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--bd);
+    background: var(--glass); color: var(--tx); cursor: pointer;
+    display: grid; place-items: center; font-size: 14px;
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24); transition: all 0.2s;
+  }
+  .icon-btn:hover { background: var(--glass-hi); transform: translateY(-1px); }
+  .icon-btn.on, .icon-btn.connected {
+    background: rgba(245, 212, 135, 0.24); border-color: rgba(245, 212, 135, 0.72); color: var(--gold);
+  }
+  .action-pill {
+    height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid rgba(245, 212, 135, 0.55);
+    background: rgba(245, 212, 135, 0.16); color: #fff3cf; font-size: 12px; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24); transition: all 0.2s; white-space: nowrap;
+    display: none; align-items: center; gap: 5px;
+  }
+  .action-pill.show { display: inline-flex; }
+  .action-pill:hover { background: rgba(245, 212, 135, 0.28); transform: translateY(-1px); }
+  .action-pill.active { background: var(--gold); color: #121722; border-color: var(--gold); }
+
+  /* Bottom Apple Collapsible Dock + Drawer */
+  .dock-wrap {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+    z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    max-width: calc(100vw - 24px);
+  }
+  .drawer {
+    width: 344px; max-width: calc(100vw - 24px);
+    background: var(--glass-hi); border: 1px solid var(--bd); border-radius: 22px;
+    backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    padding: 14px 16px 15px;
+    opacity: 0; pointer-events: none; transform: translateY(12px) scale(0.97);
+    transition: all 0.24s cubic-bezier(0.2, 0.85, 0.25, 1);
+  }
+  .drawer.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+  .dr-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 11px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  }
+  .dr-title { font-size: 13px; font-weight: 600; color: var(--tx); letter-spacing: 0.3px; }
+  .dr-close {
     width: 24px; height: 24px; border-radius: 50%; border: none;
-    background: rgba(255,255,255,.10); color: rgba(255,255,255,.8);
-    cursor: pointer; font-size: 12px; display: grid; place-items: center;
+    background: rgba(255, 255, 255, 0.12); color: var(--tx); font-size: 13px;
+    cursor: pointer; display: grid; place-items: center;
   }
-  .sh-close:hover { background: rgba(255,255,255,.18); }
-  .sheet-body { padding: 4px 16px 15px; max-height: 348px; overflow-y: auto; }
-  .sheet-body::-webkit-scrollbar { width: 4px; }
-  .sheet-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 99px; }
+  .dr-close:hover { background: rgba(255, 255, 255, 0.24); }
   .pane { display: none; }
   .pane.active { display: block; }
 
   .dock {
-    pointer-events: auto;
-    display: inline-flex; align-items: center; gap: 3px; padding: 4px;
-    border-radius: 999px;
-    background: rgba(14, 18, 30, 0.68);
-    border: 0.5px solid var(--rim);
-    backdrop-filter: blur(26px) saturate(190%); -webkit-backdrop-filter: blur(26px) saturate(190%);
-    box-shadow: 0 12px 36px rgba(0,0,0,.46), inset 0 0.5px 0 rgba(255,255,255,.22);
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px;
+    border-radius: 999px; background: var(--glass); border: 1px solid var(--bd);
+    backdrop-filter: blur(26px) saturate(175%); -webkit-backdrop-filter: blur(26px) saturate(175%);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.34);
   }
   .dock-btn {
-    border: none; background: transparent; color: rgba(255,255,255,.78);
-    padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 500;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-    transition: all .22s cubic-bezier(.22,1,.36,1); white-space: nowrap;
+    border: none; background: transparent; color: var(--tx);
+    padding: 7px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; transition: all 0.18s;
   }
-  .dock-btn:hover { color: #fff; background: rgba(255,255,255,.08); }
-  .dock-btn.on { background: rgba(255,255,255,.16); color: #fff; font-weight: 600; box-shadow: inset 0 0.5px 0 rgba(255,255,255,.26); }
+  .dock-btn:hover { background: rgba(255, 255, 255, 0.10); }
+  .dock-btn.on { background: rgba(255, 255, 255, 0.92); color: #0e1420; font-weight: 600; }
 
-  /* Apple Widgets */
-  .sec-lbl { font-size: 10.5px; font-weight: 500; color: var(--muted); letter-spacing: .6px; margin: 10px 0 6px; display: flex; justify-content: space-between; }
-  .sec-lbl:first-child { margin-top: 2px; }
-  .seg-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 3px; border-radius: 14px; background: rgba(255,255,255,.06); }
-  .v-btn { border: none; background: transparent; color: var(--muted); padding: 7px 4px; border-radius: 11px; font-size: 11px; font-weight: 500; cursor: pointer; transition: all .2s; }
-  .v-btn:hover { color: #fff; }
-  .v-btn.on { background: rgba(255,255,255,.18); color: #fff; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,.25), inset 0 0.5px 0 rgba(255,255,255,.25); }
+  /* Controls inside drawers */
   .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .card-btn { border: 0.5px solid rgba(255,255,255,.10); background: rgba(255,255,255,.05); color: rgba(255,255,255,.86); padding: 8px 6px; border-radius: 12px; font-size: 11.5px; cursor: pointer; text-align: center; transition: all .18s; }
-  .card-btn:hover { background: rgba(255,255,255,.11); }
-  .card-btn.on { border-color: rgba(245,212,135,.65); background: rgba(245,212,135,.18); color: var(--gold-soft); font-weight: 600; }
-  .slider-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 11.5px; color: var(--muted); }
-  .slider-row input[type=range] { flex: 1; accent-color: #fff; cursor: pointer; height: 4px; }
-  .palette { display: flex; justify-content: space-between; gap: 5px; margin: 6px 0 2px; }
-  .sw { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 1.5px solid rgba(255,255,255,.25); transition: transform .15s; }
-  .sw.on { transform: scale(1.22); border-color: #fff; box-shadow: 0 0 10px currentColor; }
-  .piano { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 6px; }
-  .pkey { height: 38px; border-radius: 10px; border: 0.5px solid rgba(255,255,255,.15); background: rgba(255,255,255,.08); color: rgba(255,255,255,.9); font-size: 10.5px; font-weight: 600; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; transition: all .1s; }
-  .pkey:active, .pkey.hit { background: rgba(255,255,255,.92); color: #0b0f1b; transform: scale(0.96); }
-  .inp { width: 100%; background: rgba(255,255,255,.07); border: 0.5px solid rgba(255,255,255,.14); color: #fff; padding: 7px 11px; border-radius: 11px; font-size: 12px; margin-bottom: 6px; outline: none; }
-  .inp:focus { border-color: rgba(245,212,135,.7); }
-  .btn-main { width: 100%; border: none; border-radius: 11px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: #0e121e; background: rgba(255,255,255,.92); transition: all .18s; }
-  .btn-main:hover { background: #fff; }
-  .btn-sub { border: 0.5px solid rgba(255,255,255,.15); background: rgba(255,255,255,.07); color: rgba(255,255,255,.88); padding: 6px 10px; border-radius: 10px; font-size: 11.5px; cursor: pointer; }
-  .btn-sub:hover { background: rgba(255,255,255,.14); }
-  .row { display: flex; gap: 6px; flex-wrap: wrap; }
-  #doodleCanvas { width: 100%; aspect-ratio: 2/1; border-radius: 12px; background: #03060f; border: 0.5px solid rgba(255,255,255,.18); image-rendering: pixelated; cursor: crosshair; touch-action: none; }
-  details summary { list-style: none; cursor: pointer; font-size: 11px; color: var(--muted); padding: 6px 0 2px; }
-  details summary::-webkit-details-marker { display: none; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .card-btn {
+    border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06);
+    color: var(--tx); border-radius: 10px; padding: 7px 6px; font-size: 11.5px;
+    cursor: pointer; transition: all 0.16s; text-align: center;
+  }
+  .card-btn:hover { background: rgba(255, 255, 255, 0.14); }
+  .card-btn.on { background: rgba(245, 212, 135, 0.22); border-color: rgba(245, 212, 135, 0.8); color: var(--gold); font-weight: 600; }
+
+  .row { display: flex; align-items: center; gap: 6px; }
+  .sl-row { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 11.5px; color: var(--sub); }
+  .sl-row input[type=range] { flex: 1; accent-color: var(--gold); cursor: pointer; }
+  .sl-row span:last-child { width: 34px; text-align: right; color: var(--tx); font-variant-numeric: tabular-nums; }
+
+  .palette { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+  .sw { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform 0.15s; }
+  .sw:hover { transform: scale(1.14); }
+  .sw.on { border-color: #fff; transform: scale(1.16); box-shadow: 0 0 10px currentColor; }
+  .hint { font-size: 11px; color: var(--sub); margin-top: 7px; text-align: center; }
+
+  .piano { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: 10px; }
+  .pkey {
+    height: 36px; border-radius: 6px; background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.14); color: var(--tx);
+    font-size: 9.5px; display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 4px; cursor: pointer; transition: all 0.1s;
+  }
+  .pkey.hit, .pkey:active { background: var(--gold); color: #121722; transform: translateY(1px); }
+
+  .inp {
+    width: 100%; background: rgba(0, 0, 0, 0.34); border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px; padding: 7px 10px; color: var(--tx); font-size: 12px; outline: none; margin-bottom: 6px;
+  }
+  .inp:focus { border-color: rgba(245, 212, 135, 0.72); }
+  .btn-main {
+    border: none; border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+    background: var(--gold); color: #121722; cursor: pointer;
+  }
+  .btn-sub {
+    border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 7px 9px;
+    font-size: 11.5px; background: rgba(255, 255, 255, 0.08); color: var(--tx); cursor: pointer;
+  }
+  .btn-sub:hover { background: rgba(255, 255, 255, 0.18); }
+  #doodleCanvas {
+    width: 100%; height: 96px; margin-top: 8px; border-radius: 10px;
+    border: 1px solid rgba(103, 232, 249, 0.35); background: #000;
+    image-rendering: pixelated; touch-action: none; cursor: crosshair; display: block;
+  }
+  details summary { font-size: 11.5px; color: var(--sub); cursor: pointer; }
 
   #toast {
-    position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-10px);
-    z-index: 60; padding: 7px 15px; border-radius: 999px;
-    background: rgba(14, 18, 30, 0.84); border: 0.5px solid var(--rim);
-    color: rgba(255,255,255,.92); font-size: 12px; font-weight: 500; opacity: 0; pointer-events: none;
-    transition: all .26s cubic-bezier(.22,1,.36,1);
-    backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
-    box-shadow: 0 8px 28px rgba(0,0,0,.38);
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%) translateY(-8px);
+    z-index: 40; padding: 7px 15px; border-radius: 999px;
+    background: rgba(14, 18, 28, 0.82); border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(18px); color: #fff; font-size: 12px; font-weight: 500;
+    opacity: 0; pointer-events: none; transition: all 0.24s;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 720px) {
+    .top-bar { flex-wrap: wrap; justify-content: center; top: 10px; }
+    .w-tab { padding: 5px 10px; font-size: 11.5px; }
+    .brand-name { display: none; }
+  }
 </style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 <body>
-
 <canvas id="stage"></canvas>
 
-<div id="loader">
-  <div class="ld-ring"></div>
-  <div class="ld-title">星雪河谷镇</div>
-  <div class="ld-bar"><div class="ld-fill" id="ldFill"></div></div>
-</div>
-
-<div class="plaque">
-  <h1>星雪河谷镇</h1>
-  <div class="sky-pill"><span class="dot" id="skyDot"></span><span id="skyLabel">极光</span></div>
-</div>
-
-<div class="top-actions">
-  <button class="orb-btn on" id="btnAutoCam" title="缓速巡礼">⟳</button>
-  <button class="orb-btn" id="btnBle" title="蓝牙连接实体圣诞树">🔗<span class="ble-dot"></span></button>
-</div>
-
-<!-- Minimalist Apple Collapsible Capsule -->
-<div class="apple-wrap">
-  <div class="sheet" id="drawer">
-    <div class="sheet-head">
-      <h2 id="drTitle">视角</h2>
-      <button class="sh-close" id="drClose" title="收起">⌄</button>
+<div class="top-bar">
+  <div class="top-left">
+    <div class="pill-glass">
+      <span class="brand-name">CyberXmas</span>
+      <button class="sky-btn" id="btnCycleSky" title="切换天象与光影">
+        <span class="dot" id="skyDot"></span>
+        <span id="skyLabel">晴雪冬昼</span>
+      </button>
     </div>
-    <div class="sheet-body">
-      <div class="pane active" id="pane-views">
-        <div class="seg-row">
-          <button class="v-btn on" data-v="0">全镇</button>
-          <button class="v-btn" data-v="1">主树</button>
-          <button class="v-btn" data-v="2">巨幕</button>
-          <button class="v-btn" data-v="3">街角</button>
-          <button class="v-btn" data-v="4">追电车</button>
-        </div>
-      </div>
+  </div>
 
-      <div class="pane" id="pane-lights">
-        <div class="grid4" id="effectsGrid"></div>
-        <div class="slider-row" style="margin-top:10px;"><span>亮度</span><input type="range" id="briSlider" min="25" max="200" value="110" /><span id="briVal">110</span></div>
-        <div class="slider-row"><span>节奏</span><input type="range" id="spdSlider" min="15" max="100" value="55" /><span id="spdVal">55</span></div>
-        <div class="sec-lbl"><span>点选主树 15 颗大灯珠涂色（同步真树）</span></div>
-        <div class="palette" id="palette"></div>
-      </div>
+  <div class="world-switcher" id="worldSwitcher" role="tablist" aria-label="场景风格切换">
+    <button class="w-tab on" data-w="voxel">体素雪镇</button>
+    <button class="w-tab" data-w="nordic">北欧雪国</button>
+    <button class="w-tab" data-w="onsen">冬夜老街</button>
+    <button class="w-tab" data-w="globe">水晶音乐盒</button>
+  </div>
 
-      <div class="pane" id="pane-music">
-        <div class="grid2" id="songsGrid"></div>
-        <div class="row" style="margin:8px 0;">
-          <button class="btn-main" id="btnPlay" style="flex:1;">▶ 播放</button>
-          <button class="btn-sub" id="btnStop" style="width:74px;">停止</button>
-        </div>
-        <div class="slider-row"><span>音量</span><input type="range" id="volSlider" min="10" max="100" value="65" /><span id="volVal">65%</span></div>
-        <div class="piano" id="piano"></div>
-      </div>
+  <div class="top-right">
+    <button class="action-pill" id="btnWorldAction"></button>
+    <button class="icon-btn" id="btnShare" title="复制当前风格分享链接">🔗</button>
+    <button class="icon-btn" id="btnAutoCam" title="自动环绕巡览">⟳</button>
+    <button class="icon-btn" id="btnBle" title="连接实体圣诞树蓝牙">⚡</button>
+  </div>
+</div>
 
-      <div class="pane" id="pane-oled">
-        <div class="row" style="margin-bottom:6px;">
-          <input class="inp" id="inpName" maxlength="14" value="FOR YOU" placeholder="名字" style="flex:1;margin:0;" />
-          <input class="inp" id="inpMsg" maxlength="22" value="Merry Christmas!" placeholder="祝福" style="flex:1.4;margin:0;" />
-        </div>
-        <div class="row" style="margin-bottom:8px;">
-          <button class="btn-main" id="btnSendText" style="flex:1;">投屏</button>
-          <button class="btn-sub pg-btn" data-p="0">贺卡</button>
-          <button class="btn-sub pg-btn" data-p="1">圣诞</button>
-          <button class="btn-sub pg-btn" data-p="2">时钟</button>
-          <button class="btn-sub pg-btn" data-p="3">音浪</button>
-        </div>
-        <canvas id="doodleCanvas" width="128" height="64"></canvas>
-        <div class="row" style="margin-top:6px;align-items:center;">
-          <button class="btn-sub st-btn" data-st="heart">❤️</button>
-          <button class="btn-sub st-btn" data-st="cat">🐱</button>
-          <button class="btn-sub st-btn" data-st="snow">⛄</button>
-          <button class="btn-sub" id="btnClearDoodle">清空</button>
-          <button class="btn-main" id="btnSendDoodle" style="flex:1;">发送涂鸦</button>
-        </div>
-        <details style="margin-top:6px;">
-          <summary>▸ Wi-Fi 校时配网</summary>
-          <div style="margin-top:6px;">
-            <input class="inp" id="inpSsid" placeholder="2.4GHz Wi-Fi" />
-            <input class="inp" id="inpPass" type="password" placeholder="密码" />
-            <button class="btn-sub" id="btnSendWifi" style="width:100%;">同步 Wi-Fi</button>
-          </div>
-        </details>
+<div class="dock-wrap">
+  <div class="drawer" id="drawer">
+    <div class="dr-head">
+      <span class="dr-title" id="drTitle">视角</span>
+      <button class="dr-close" id="drClose">✕</button>
+    </div>
+
+    <div class="pane" id="pane-views">
+      <div class="grid2" id="viewsGrid"></div>
+      <div class="hint">拖拽旋转 · 滚轮缩放 · 点击树灯/顶星/路灯/巨幕交互</div>
+    </div>
+
+    <div class="pane" id="pane-lights">
+      <div class="grid4" id="effectsGrid"></div>
+      <div class="sl-row"><span>亮度</span><input type="range" id="briSlider" min="25" max="200" value="110" /><span id="briVal">110</span></div>
+      <div class="sl-row"><span>速度</span><input type="range" id="spdSlider" min="15" max="120" value="55" /><span id="spdVal">55</span></div>
+      <div class="palette" id="palette"></div>
+      <div class="hint">选色后直接点击巨型圣诞树的 15 颗宝石灯珠即可点涂</div>
+    </div>
+
+    <div class="pane" id="pane-music">
+      <div class="grid2" id="songsGrid"></div>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn-main" id="btnPlay" style="flex:1;">播放八音盒</button>
+        <button class="btn-sub" id="btnStop">暂停</button>
       </div>
+      <div class="sl-row"><span>音量</span><input type="range" id="volSlider" min="0" max="100" value="65" /><span id="volVal">65%</span></div>
+      <div class="piano" id="piano"></div>
+    </div>
+
+    <div class="pane" id="pane-oled">
+      <input class="inp" id="inpName" value="FOR YOU" placeholder="大屏标题（如对方昵称）" maxlength="16" />
+      <input class="inp" id="inpMsg" value="Merry Christmas!" placeholder="祝福语" maxlength="24" />
+      <div class="row">
+        <button class="btn-main" id="btnSendText" style="flex:1;">投屏</button>
+        <button class="btn-sub pg-btn" data-p="0">贺卡</button>
+        <button class="btn-sub pg-btn" data-p="1">圣诞</button>
+        <button class="btn-sub pg-btn" data-p="2">时钟</button>
+        <button class="btn-sub pg-btn" data-p="3">音浪</button>
+      </div>
+      <canvas id="doodleCanvas" width="128" height="64"></canvas>
+      <div class="row" style="margin-top:6px;">
+        <button class="btn-sub st-btn" data-st="heart">❤️</button>
+        <button class="btn-sub st-btn" data-st="cat">🐱</button>
+        <button class="btn-sub st-btn" data-st="snow">⛄</button>
+        <button class="btn-sub" id="btnClearDoodle">清空</button>
+        <button class="btn-main" id="btnSendDoodle" style="flex:1;">同步涂鸦</button>
+      </div>
+      <details style="margin-top:7px;">
+        <summary>▸ Wi-Fi 校时配网</summary>
+        <div style="margin-top:6px;">
+          <input class="inp" id="inpSsid" placeholder="2.4GHz Wi-Fi 名称" />
+          <input class="inp" id="inpPass" type="password" placeholder="密码" />
+          <button class="btn-sub" id="btnSendWifi" style="width:100%;">同步 Wi-Fi</button>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -284,50 +305,11 @@
 <div id="toast"></div>
 
 <script type="module">
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-
-// ==================== 1. HARDWARE SYNC & STATE ====================
-const BLE_SVC = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
-const BLE_CMD = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
-const BLE_DOODLE = 'd8de624e-140f-4a22-8594-e2216b84a5f2';
-
-const EFFECTS = [
-  { id:0, short:'极光', zen:'#020612', mid:'#071934', hor:'#124459', fog:'#08192c', key:'#9ee6ff', fill:'#ffba70', tint:'#bdd4ec', aurora:1.0, lanterns:0.15, snow:1.0, sakura:0, dot:'#34d399', accent:'#5ef2d6' },
-  { id:1, short:'飞雪', zen:'#081326', mid:'#193152', hor:'#54749c', fog:'#1b2f4d', key:'#e0f0ff', fill:'#9ec0e8', tint:'#d6e2f2', aurora:0.12, lanterns:0.0, snow:2.6, sakura:0, dot:'#93c5fd', accent:'#7dd3fc' },
-  { id:2, short:'天灯', zen:'#070716', mid:'#1a1234', hor:'#572a4a', fog:'#1b132e', key:'#ffc67e', fill:'#ff9652', tint:'#e6cdb8', aurora:0.18, lanterns:1.0, snow:0.45, sakura:0, dot:'#fbbf24', accent:'#ffbe55' },
-  { id:3, short:'暖夜', zen:'#110709', mid:'#2f1419', hor:'#733524', fog:'#2a1415', key:'#ffb070', fill:'#ff7c42', tint:'#e6c6b2', aurora:0.0, lanterns:0.5, snow:0.65, sakura:0, dot:'#fb923c', accent:'#ff9848' },
-  { id:4, short:'樱雪', zen:'#130a20', mid:'#361945', hor:'#a6507f', fog:'#2f183a', key:'#ffc6e6', fill:'#ff98c4', tint:'#e5c8de', aurora:0.18, lanterns:0.35, snow:0.45, sakura:1.0, dot:'#f472b6', accent:'#ff7bc4' },
-  { id:5, short:'暮光', zen:'#131532', mid:'#592850', hor:'#e27c47', fog:'#4a283d', key:'#ffc27a', fill:'#ff8854', tint:'#ebd0be', aurora:0.0, lanterns:0.3, snow:0.55, sakura:0.25, dot:'#f97316', accent:'#ffaa5e' },
-  { id:6, short:'霓虹', zen:'#050311', mid:'#190934', hor:'#471466', fog:'#170a2e', key:'#52f0ff', fill:'#e262ff', tint:'#c2c2eb', aurora:0.45, lanterns:0.15, snow:1.1, sakura:0, dot:'#c084fc', accent:'#38f2ff' },
-  { id:7, short:'圣诞', zen:'#081022', mid:'#1a264d', hor:'#434d80', fog:'#192242', key:'#ffe394', fill:'#7ce6ff', tint:'#dcdcf0', aurora:0.65, lanterns:0.65, snow:0.9, sakura:0.25, dot:'#fde047', accent:'#ffd86b' },
-];
-
-const SONGS = [
-  { id:0, name:'Jingle Bells', bpm:150, notes:[[659,1,262],[659,1,0],[659,2,330],[659,1,262],[659,1,0],[659,2,330],[659,1,262],[784,1,392],[523,1.5,262],[587,0.5,0],[659,4,330],[698,1,349],[698,1,0],[698,1.5,349],[698,0.5,0],[698,1,349],[659,1,330],[659,1,0],[659,1,330],[659,1,294],[587,1,0],[587,1,294],[659,1,0],[587,2,392],[784,2,392]] },
-  { id:1, name:'Merry Christmas', bpm:136, notes:[[392,1,196],[523,1,262],[523,0.5,0],[587,0.5,0],[523,0.5,0],[494,0.5,0],[440,1,220],[440,1,0],[440,1,220],[587,1,294],[587,0.5,0],[659,0.5,0],[587,0.5,0],[523,0.5,0],[494,1,247],[392,1,196],[392,1,196],[659,1,330],[659,0.5,0],[698,0.5,0],[659,0.5,0],[587,0.5,0],[523,1,262],[440,1,220],[392,0.5,196],[392,0.5,0],[440,1,220],[587,1,294],[494,1,247],[523,2,262]] },
-  { id:2, name:'Silent Night', bpm:96, notes:[[392,1.5,196],[440,0.5,0],[392,1,247],[330,3,262],[392,1.5,196],[440,0.5,0],[392,1,247],[330,3,262],[587,2,294],[587,1,0],[494,3,247],[523,2,262],[523,1,0],[392,3,196]] },
-  { id:3, name:'卡农八音盒', bpm:114, notes:[[659,1,262],[587,1,196],[523,1,220],[494,1,165],[440,1,175],[392,1,131],[440,1,175],[494,1,196],[523,0.5,262],[659,0.5,0],[784,0.5,196],[659,0.5,0],[587,0.5,220],[523,0.5,0],[494,0.5,165],[523,0.5,0],[440,0.5,175],[523,0.5,0],[659,0.5,131],[523,0.5,0],[587,1,175],[784,1,196]] }
-];
-const PALETTE = ['#ff4d6d','#ff9f1c','#ffd166','#06d6a0','#4cc9f0','#7209b7','#f72585','#ffffff','#67e8f9','#a7f3d0'];
-
-const state = {
-  effect: 0, brightness: 110, speed: 55, volume: 65,
-  song: 0, playing: false, beatPulse: 0,
-  paintColor: '#ffd166',
-  customColors: Array.from({length:15}, () => [255,212,120]),
-  customActive: false,
-  name: 'FOR YOU', msg: 'Merry Christmas!', page: 0, hasDoodle: false,
-  autoCam: true, activeView: 0, noteViz: new Float32Array(12),
-  blizzardBurst: 0,
-};
-
-const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const lerp  = (a, b, t) => a + (b - a) * t;
-let _seed = 20261225;
-function rnd() { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; }
+import { StudioEngine, EFFECTS, SONGS, PALETTE } from './core/engine.js';
+import { createVoxelWorld } from './worlds/world_voxel.js';
+import { createNordicWorld } from './worlds/world_nordic.js';
+import { createOnsenWorld } from './worlds/world_onsen.js';
+import { createGlobeWorld } from './worlds/world_globe.js';
 
 let toastT = null;
 function toast(msg) {
@@ -335,74 +317,93 @@ function toast(msg) {
   el.textContent = msg; el.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200);
 }
-function updateSkyBadge() {
-  const e = EFFECTS[state.effect];
-  document.getElementById('skyLabel').textContent = state.playing ? `♪ ${e.short}` : e.short;
-  const d = document.getElementById('skyDot');
-  d.style.background = e.dot; d.style.boxShadow = `0 0 8px ${e.dot}`;
-}
 
-// ==================== 2. WEB BLUETOOTH & MUSIC BOX AUDIO ====================
-let cmdChar = null, doodleChar = null;
-async function sendCmd(str) { if (!cmdChar) return; try { await cmdChar.writeValueWithoutResponse(new TextEncoder().encode(str)); } catch (_) {} }
-document.getElementById('btnBle').onclick = async () => {
-  if (!navigator.bluetooth) { toast('请用 Chrome / Edge 启用蓝牙'); return; }
-  try {
-    const dev = await navigator.bluetooth.requestDevice({ filters:[{namePrefix:'CyberXmasTree'}], optionalServices:[BLE_SVC] });
-    const srv = await dev.gatt.connect();
-    const svc = await srv.getPrimaryService(BLE_SVC);
-    cmdChar = await svc.getCharacteristic(BLE_CMD);
-    doodleChar = await svc.getCharacteristic(BLE_DOODLE);
-    const btn = document.getElementById('btnBle');
-    btn.classList.add('connected'); btn.title = '已连接 ' + dev.name;
-    dev.addEventListener('gattserverdisconnected', () => { cmdChar = doodleChar = null; btn.classList.remove('connected'); toast('蓝牙已断开'); });
-    toast('已连接 ' + dev.name);
-    await sendCmd(`E:${state.effect}`);
-  } catch (e) { if (e.name !== 'NotFoundError') toast('蓝牙取消'); }
-};
+const dCan = document.getElementById('doodleCanvas');
+const dCtx = dCan.getContext('2d');
+dCtx.fillStyle = '#000'; dCtx.fillRect(0, 0, 128, 64);
 
-let audioCtx = null, seqT = null, seqIdx = 0;
-function playChime(freq, gainScale = 1.0, wave = 'sine') {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const now = audioCtx.currentTime, master = (state.volume / 100) * 0.20 * gainScale;
-  [1, 2, 3].forEach((h, i) => {
-    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-    osc.type = i === 0 ? wave : 'triangle';
-    osc.frequency.setValueAtTime(freq * h, now);
-    const amp = master * (i === 0 ? 1 : i === 1 ? 0.30 : 0.11);
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(amp, now + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + (i === 0 ? 1.5 : 0.65));
-    osc.connect(g); g.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + 1.6);
-  });
-  state.beatPulse = 1.0;
-  state.noteViz[clamp(Math.floor((freq - 240) / 85), 0, 11)] = 1.0;
-}
-function startMusic() {
-  state.playing = true; clearTimeout(seqT); seqIdx = 0; updateSkyBadge();
-  if (cmdChar) sendCmd(`T:${state.song},1`);
-  function step() {
-    if (!state.playing) return;
-    const s = SONGS[state.song], beatMs = 60000 / s.bpm;
-    const [m, d, b] = s.notes[seqIdx % s.notes.length];
-    if (m) playChime(m, 0.85); if (b) playChime(b, 0.42);
-    seqIdx++; seqT = setTimeout(step, d * beatMs);
-  }
-  step();
-}
-function stopMusic() { state.playing = false; clearTimeout(seqT); updateSkyBadge(); if (cmdChar) sendCmd(`T:${state.song},0`); }
-
-// ==================== 3. APPLE COLLAPSIBLE UI ====================
 const drawer = document.getElementById('drawer');
 let activeDrawer = null;
-const TITLES = { views:'视角', lights:'天象与 15 颗树灯', music:'八音盒', oled:'广场 OLED 巨幕' };
+const TITLES = { views:'相机视角', lights:'天象与 15 颗树灯', music:'八音盒旋律', oled:'广场 OLED 巨幕' };
 function closeDrawer() {
   drawer.classList.remove('open');
   document.querySelectorAll('[data-drawer]').forEach(x => x.classList.remove('on'));
   activeDrawer = null;
 }
+
+const btnWorldAction = document.getElementById('btnWorldAction');
+let curCustomAction = null;
+
+const engine = new StudioEngine({
+  canvas: document.getElementById('stage'),
+  doodleCanvas: dCan,
+  onToast: toast,
+  onSkyUpdate: () => {
+    const e = EFFECTS[engine.state.effect];
+    document.getElementById('skyLabel').textContent = engine.state.playing ? `♪ ${e.short}` : e.short;
+    const d = document.getElementById('skyDot');
+    d.style.background = e.dot; d.style.boxShadow = `0 0 8px ${e.dot}`;
+    renderEffectsUI();
+  },
+  onViewsUpdate: (views) => {
+    const g = document.getElementById('viewsGrid');
+    g.innerHTML = views.map((v, i) => `<button class="card-btn v-btn ${engine.state.activeView === i ? 'on' : ''}" data-v="${i}">${v.name}</button>`).join('');
+    g.querySelectorAll('.v-btn').forEach(b => b.onclick = () => {
+      engine.setView(+b.dataset.v);
+      g.querySelectorAll('.v-btn').forEach((x, idx) => x.classList.toggle('on', idx === engine.state.activeView));
+    });
+  },
+  onCustomActionUpdate: (act) => {
+    curCustomAction = act;
+    if (!act) { btnWorldAction.classList.remove('show', 'active'); return; }
+    btnWorldAction.textContent = act.label();
+    btnWorldAction.classList.add('show');
+    btnWorldAction.classList.toggle('active', !!act.isActive());
+  },
+});
+engine.onCanvasPointerDown = () => { if (drawer.classList.contains('open')) closeDrawer(); };
+
+engine.registerWorld('voxel', createVoxelWorld);
+engine.registerWorld('nordic', createNordicWorld);
+engine.registerWorld('onsen', createOnsenWorld);
+engine.registerWorld('globe', createGlobeWorld);
+
+// Top-center 4-world switcher
+document.querySelectorAll('.w-tab').forEach(btn => {
+  btn.onclick = () => {
+    const key = btn.dataset.w;
+    document.querySelectorAll('.w-tab').forEach(x => x.classList.toggle('on', x === btn));
+    engine.setWorld(key);
+    toast(`✨ 已切换至「${btn.textContent}」`);
+  };
+});
+
+btnWorldAction.onclick = () => {
+  if (!curCustomAction) return;
+  curCustomAction.onClick();
+  btnWorldAction.textContent = curCustomAction.label();
+  btnWorldAction.classList.toggle('active', !!curCustomAction.isActive());
+};
+
+document.getElementById('btnCycleSky').onclick = () => {
+  engine.setEffect((engine.state.effect + 1) % EFFECTS.length);
+  toast(`🌌 切换天象：${EFFECTS[engine.state.effect].short}`);
+};
+
+document.getElementById('btnShare').onclick = async () => {
+  const url = window.location.href;
+  try { await navigator.clipboard.writeText(url); toast('🔗 已复制当前风格直达链接！'); }
+  catch (_) { toast('当前风格参数已写入地址栏'); }
+};
+
+document.getElementById('btnAutoCam').onclick = () => {
+  engine.state.autoCam = !engine.state.autoCam;
+  document.getElementById('btnAutoCam').classList.toggle('on', engine.state.autoCam);
+};
+
+document.getElementById('btnBle').onclick = () => engine.connectBle(document.getElementById('btnBle'));
+
+// Dock & Drawers
 document.querySelectorAll('[data-drawer]').forEach(btn => {
   btn.onclick = () => {
     const id = btn.dataset.drawer;
@@ -420,28 +421,28 @@ document.getElementById('drClose').onclick = closeDrawer;
 
 function renderEffectsUI() {
   const g = document.getElementById('effectsGrid');
-  g.innerHTML = EFFECTS.map(e => `<button class="card-btn ${state.effect===e.id?'on':''}" data-e="${e.id}">${e.short}</button>`).join('');
-  g.querySelectorAll('.card-btn').forEach(b => b.onclick = () => {
-    state.effect = +b.dataset.e; state.customActive = false;
-    renderEffectsUI(); updateSkyBadge(); sendCmd(`E:${state.effect}`);
-  });
+  g.innerHTML = EFFECTS.map(e => `<button class="card-btn ${engine.state.effect === e.id ? 'on' : ''}" data-e="${e.id}">${e.short}</button>`).join('');
+  g.querySelectorAll('.card-btn').forEach(b => b.onclick = () => engine.setEffect(+b.dataset.e));
 }
 renderEffectsUI();
 
 function renderSongsUI() {
   const g = document.getElementById('songsGrid');
-  g.innerHTML = SONGS.map(s => `<button class="card-btn ${state.song===s.id?'on':''}" data-s="${s.id}">${s.name}</button>`).join('');
-  g.querySelectorAll('.card-btn').forEach(b => b.onclick = () => { state.song = +b.dataset.s; seqIdx = 0; renderSongsUI(); if (state.playing) startMusic(); });
+  g.innerHTML = SONGS.map(s => `<button class="card-btn ${engine.state.song === s.id ? 'on' : ''}" data-s="${s.id}">${s.name}</button>`).join('');
+  g.querySelectorAll('.card-btn').forEach(b => b.onclick = () => {
+    engine.state.song = +b.dataset.s; engine.seqIdx = 0; renderSongsUI();
+    if (engine.state.playing) engine.startMusic();
+  });
 }
 renderSongsUI();
 
 const palEl = document.getElementById('palette');
 PALETTE.forEach(c => {
   const d = document.createElement('div');
-  d.className = 'sw' + (c === state.paintColor ? ' on' : '');
+  d.className = 'sw' + (c === engine.state.paintColor ? ' on' : '');
   d.style.background = c; d.style.color = c;
   d.onclick = () => {
-    state.paintColor = c;
+    engine.state.paintColor = c;
     palEl.querySelectorAll('.sw').forEach(x => x.classList.remove('on'));
     d.classList.add('on');
   };
@@ -452,41 +453,45 @@ const PIANO_KEYS = [['C5',523.25],['D5',587.33],['E5',659.25],['F5',698.46],['G5
 const pianoEl = document.getElementById('piano');
 PIANO_KEYS.forEach(([lbl, hz]) => {
   const k = document.createElement('div'); k.className = 'pkey'; k.textContent = lbl;
-  const hit = () => { k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 130); if (!cmdChar) playChime(hz, 0.85); else { sendCmd(`K:${hz.toFixed(1)}`); playChime(hz, 0.25); } };
+  const hit = () => {
+    k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 130);
+    if (!engine.cmdChar) engine.playChime(hz, 0.85);
+    else { engine.sendCmd(`K:${hz.toFixed(1)}`); engine.playChime(hz, 0.25); }
+  };
   k.onmousedown = hit; k.ontouchstart = e => { e.preventDefault(); hit(); };
   pianoEl.appendChild(k);
 });
 
-document.getElementById('briSlider').oninput = e => { state.brightness = +e.target.value; document.getElementById('briVal').textContent = state.brightness; sendCmd(`B:${state.brightness}`); };
-document.getElementById('spdSlider').oninput = e => { state.speed = +e.target.value; document.getElementById('spdVal').textContent = state.speed; sendCmd(`S:${state.speed}`); };
-document.getElementById('volSlider').oninput = e => { state.volume = +e.target.value; document.getElementById('volVal').textContent = state.volume + '%'; sendCmd(`V:${state.volume}`); };
-document.getElementById('btnPlay').onclick = () => { startMusic(); toast('♪ ' + SONGS[state.song].name); };
-document.getElementById('btnStop').onclick = () => { stopMusic(); };
+document.getElementById('briSlider').oninput = e => { engine.state.brightness = +e.target.value; document.getElementById('briVal').textContent = engine.state.brightness; engine.sendCmd(`B:${engine.state.brightness}`); };
+document.getElementById('spdSlider').oninput = e => { engine.state.speed = +e.target.value; document.getElementById('spdVal').textContent = engine.state.speed; engine.sendCmd(`S:${engine.state.speed}`); };
+document.getElementById('volSlider').oninput = e => { engine.state.volume = +e.target.value; document.getElementById('volVal').textContent = engine.state.volume + '%'; engine.sendCmd(`V:${engine.state.volume}`); };
+document.getElementById('btnPlay').onclick = () => { engine.startMusic(); toast('♪ ' + SONGS[engine.state.song].name); };
+document.getElementById('btnStop').onclick = () => engine.stopMusic();
+
 document.getElementById('btnSendText').onclick = async () => {
-  state.name = document.getElementById('inpName').value.trim() || 'FOR YOU';
-  state.msg  = document.getElementById('inpMsg').value.trim()  || 'Merry Christmas!';
-  state.page = 0;
-  await sendCmd('N:' + state.name); await sendCmd('M:' + state.msg);
-  toast('✨ 已实时更新广场巨幕 & 实体 OLED');
+  engine.state.name = document.getElementById('inpName').value.trim() || 'FOR YOU';
+  engine.state.msg  = document.getElementById('inpMsg').value.trim()  || 'Merry Christmas!';
+  engine.state.page = 0;
+  engine.oled.draw(0);
+  await engine.sendCmd('N:' + engine.state.name); await engine.sendCmd('M:' + engine.state.msg);
+  toast('✨ 已实时更新场景 OLED 巨幕 & 实体屏');
 };
-document.querySelectorAll('.pg-btn').forEach(b => b.onclick = () => { state.page = +b.dataset.p; sendCmd('G:' + state.page); });
+document.querySelectorAll('.pg-btn').forEach(b => b.onclick = () => { engine.state.page = +b.dataset.p; engine.oled.draw(0); engine.sendCmd('G:' + engine.state.page); });
 document.getElementById('btnSendWifi').onclick = async () => {
   const s = document.getElementById('inpSsid').value.trim(), p = document.getElementById('inpPass').value;
-  if (!s) return toast('请输入 Wi-Fi');
-  await sendCmd(`W:${s}|${p}`); toast('已发送 Wi-Fi 配网');
+  if (!s) return toast('请输入 Wi-Fi 名称');
+  await engine.sendCmd(`W:${s}|${p}`); toast('已发送 Wi-Fi 配网信息');
 };
 
-const dCan = document.getElementById('doodleCanvas'), dCtx = dCan.getContext('2d');
-dCtx.fillStyle = '#000'; dCtx.fillRect(0, 0, 128, 64);
 let drawing = false;
 function dPt(e) { const r = dCan.getBoundingClientRect(), pt = e.touches ? e.touches[0] : e; return [Math.floor((pt.clientX - r.left)*128/r.width), Math.floor((pt.clientY - r.top)*64/r.height)]; }
-function dDraw(e) { const [x, y] = dPt(e); dCtx.fillStyle = '#67e8f9'; dCtx.fillRect(x-1, y-1, 3, 3); state.hasDoodle = true; state.page = 4; }
+function dDraw(e) { const [x, y] = dPt(e); dCtx.fillStyle = '#67e8f9'; dCtx.fillRect(x-1, y-1, 3, 3); engine.state.hasDoodle = true; engine.state.page = 4; engine.oled.draw(0); }
 dCan.onmousedown = e => { drawing = true; dDraw(e); }; window.onmouseup = () => drawing = false;
 dCan.onmousemove = e => { if (drawing) dDraw(e); };
 dCan.ontouchstart = e => { e.preventDefault(); drawing = true; dDraw(e); };
 dCan.ontouchmove = e => { e.preventDefault(); if (drawing) dDraw(e); };
 dCan.ontouchend = () => drawing = false;
-document.getElementById('btnClearDoodle').onclick = () => { dCtx.fillStyle = '#000'; dCtx.fillRect(0, 0, 128, 64); };
+document.getElementById('btnClearDoodle').onclick = () => { dCtx.fillStyle = '#000'; dCtx.fillRect(0, 0, 128, 64); engine.oled.draw(0); };
 document.querySelectorAll('.st-btn').forEach(b => b.onclick = () => {
   dCtx.fillStyle = '#000'; dCtx.fillRect(0, 0, 128, 64);
   dCtx.fillStyle = '#67e8f9'; dCtx.strokeStyle = '#67e8f9'; dCtx.lineWidth = 2;
@@ -494,1214 +499,22 @@ document.querySelectorAll('.st-btn').forEach(b => b.onclick = () => {
   if (k === 'heart') { dCtx.beginPath(); dCtx.arc(54,24,12,Math.PI,0); dCtx.arc(74,24,12,Math.PI,0); dCtx.lineTo(64,52); dCtx.closePath(); dCtx.fill(); }
   else if (k === 'cat') { dCtx.strokeRect(44,22,40,32); dCtx.beginPath(); dCtx.moveTo(44,22); dCtx.lineTo(50,10); dCtx.lineTo(58,22); dCtx.stroke(); dCtx.beginPath(); dCtx.moveTo(84,22); dCtx.lineTo(78,10); dCtx.lineTo(70,22); dCtx.stroke(); dCtx.fillRect(54,32,4,4); dCtx.fillRect(70,32,4,4); }
   else { dCtx.beginPath(); dCtx.arc(64,44,15,0,Math.PI*2); dCtx.stroke(); dCtx.beginPath(); dCtx.arc(64,22,10,0,Math.PI*2); dCtx.stroke(); dCtx.fillRect(54,10,20,3); }
-  state.hasDoodle = true; state.page = 4;
+  engine.state.hasDoodle = true; engine.state.page = 4; engine.oled.draw(0);
 });
 document.getElementById('btnSendDoodle').onclick = async () => {
-  state.hasDoodle = true; state.page = 4;
-  if (!doodleChar) { toast('🎨 涂鸦已实时投屏到广场 OLED 巨幕！'); return; }
+  engine.state.hasDoodle = true; engine.state.page = 4; engine.oled.draw(0);
+  if (!engine.doodleChar) { toast('🎨 涂鸦已实时投屏到场景 OLED 巨幕！'); return; }
   const img = dCtx.getImageData(0,0,128,64).data, buf = new Uint8Array(1024);
   for (let y=0;y<64;y++) for (let x=0;x<128;x++) { const i=(y*128+x)*4; if (img[i]+img[i+1]+img[i+2]>100) buf[y*16+(x>>3)] |= (0x80>>(x&7)); }
-  for (let c=0;c<8;c++) { const pkt = new Uint8Array(129); pkt[0]=c; pkt.set(buf.subarray(c*128,(c+1)*128),1); await doodleChar.writeValueWithoutResponse(pkt); await new Promise(r=>setTimeout(r,25)); }
-  toast('🎨 已同步广场巨幕 & 实体 OLED！');
+  for (let c=0;c<8;c++) { const pkt = new Uint8Array(129); pkt[0]=c; pkt.set(buf.subarray(c*128,(c+1)*128),1); await engine.doodleChar.writeValueWithoutResponse(pkt); await new Promise(r=>setTimeout(r,25)); }
+  toast('🎨 已同步场景巨幕 & 实体 OLED！');
 };
 
-// ==================== 4. FILM-GRADE RENDERER + HDR DUAL-BLOOM PIPELINE ====================
-const canvas = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(window.innerWidth, window.innerHeight, false);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-const pmrem = new THREE.PMREMGenerator(renderer);
-const studioEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-pmrem.dispose();
-
-const scene = new THREE.Scene();
-scene.environment = studioEnv;
-scene.environmentIntensity = 0.52;
-scene.fog = new THREE.FogExp2(0x08192c, 0.0095);
-
-const camera = new THREE.PerspectiveCamera(37, window.innerWidth / window.innerHeight, 0.25, 360);
-
-const VS_Q = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
-const BloomPipe = {
-  msaa: 4, probe: 3,
-  init() {
-    const gl = renderer.getContext();
-    this.type = (gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float')) ? THREE.HalfFloatType : THREE.UnsignedByteType;
-    this.qs = new THREE.Scene(); this.qc = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2,2), null); this.quad.frustumCulled = false; this.qs.add(this.quad);
-    this.matBright = new THREE.ShaderMaterial({
-      uniforms: { tIn:{value:null}, uThresh:{value:0.84} }, depthTest:false, depthWrite:false, vertexShader:VS_Q,
-      fragmentShader: `uniform sampler2D tIn; uniform float uThresh; varying vec2 vUv;
-        void main(){
-          vec3 c = min(max(texture2D(tIn, vUv).rgb, vec3(0.0)), vec3(12.0));
-          float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-          gl_FragColor = vec4(c * smoothstep(uThresh, uThresh + 0.52, l), 1.0);
-        }`
-    });
-    this.matBlur = new THREE.ShaderMaterial({
-      uniforms: { tIn:{value:null}, uDir:{value:new THREE.Vector2(1,0)} }, depthTest:false, depthWrite:false, vertexShader:VS_Q,
-      fragmentShader: `uniform sampler2D tIn; uniform vec2 uDir; varying vec2 vUv;
-        void main(){
-          vec3 s = texture2D(tIn, vUv).rgb * 0.227027;
-          s += (texture2D(tIn, vUv + uDir * 1.3846).rgb + texture2D(tIn, vUv - uDir * 1.3846).rgb) * 0.316216;
-          s += (texture2D(tIn, vUv + uDir * 3.2307).rgb + texture2D(tIn, vUv - uDir * 3.2307).rgb) * 0.070270;
-          gl_FragColor = vec4(s, 1.0);
-        }`
-    });
-    this.matFinal = new THREE.ShaderMaterial({
-      uniforms: { tScene:{value:null}, tB1:{value:null}, tB2:{value:null}, uAmt:{value:0.50} }, depthTest:false, depthWrite:false, vertexShader:VS_Q,
-      fragmentShader: `uniform sampler2D tScene, tB1, tB2; uniform float uAmt; varying vec2 vUv;
-        void main(){
-          vec3 sc = min(max(texture2D(tScene, vUv).rgb, vec3(0.0)), vec3(16.0));
-          vec3 col = sc + (texture2D(tB1, vUv).rgb * 0.60 + texture2D(tB2, vUv).rgb * 0.80) * uAmt;
-          float d = length((vUv - 0.5) * vec2(1.18, 1.0));
-          col *= 1.0 - 0.28 * smoothstep(0.45, 1.05, d);
-          gl_FragColor = vec4(col, 1.0);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`
-    });
-    this.resize();
-  },
-  resize() {
-    const s = renderer.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(4, s.x), h = Math.max(4, s.y);
-    if (this.rtS && this.rtS.width === w && this.rtS.height === h) return;
-    [this.rtS,this.rtB,this.rtH1,this.rtV1,this.rtH2,this.rtV2].forEach(r => r && r.dispose());
-    const opt = { type:this.type, format:THREE.RGBAFormat, minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, generateMipmaps:false, colorSpace:THREE.LinearSRGBColorSpace };
-    this.rtS = new THREE.WebGLRenderTarget(w, h, { ...opt, depthBuffer:true, samples:this.msaa });
-    const w2 = Math.max(2, w>>2), h2 = Math.max(2, h>>2), w4 = Math.max(2, w>>3), h4 = Math.max(2, h>>3);
-    this.rtB = new THREE.WebGLRenderTarget(w2,h2,opt); this.rtH1 = new THREE.WebGLRenderTarget(w2,h2,opt); this.rtV1 = new THREE.WebGLRenderTarget(w2,h2,opt);
-    this.rtH2 = new THREE.WebGLRenderTarget(w4,h4,opt); this.rtV2 = new THREE.WebGLRenderTarget(w4,h4,opt);
-    this.w2=w2; this.h2=h2; this.w4=w4; this.h4=h4;
-  },
-  render() {
-    renderer.setRenderTarget(this.rtS); renderer.render(scene, camera);
-    this.quad.material = this.matBright; this.matBright.uniforms.tIn.value = this.rtS.texture;
-    renderer.setRenderTarget(this.rtB); renderer.render(this.qs, this.qc);
-    this.quad.material = this.matBlur;
-    this.matBlur.uniforms.tIn.value = this.rtB.texture; this.matBlur.uniforms.uDir.value.set(1.4/this.w2, 0);
-    renderer.setRenderTarget(this.rtH1); renderer.render(this.qs, this.qc);
-    this.matBlur.uniforms.tIn.value = this.rtH1.texture; this.matBlur.uniforms.uDir.value.set(0, 1.4/this.h2);
-    renderer.setRenderTarget(this.rtV1); renderer.render(this.qs, this.qc);
-    this.matBlur.uniforms.tIn.value = this.rtV1.texture; this.matBlur.uniforms.uDir.value.set(1.9/this.w4, 0);
-    renderer.setRenderTarget(this.rtH2); renderer.render(this.qs, this.qc);
-    this.matBlur.uniforms.tIn.value = this.rtH2.texture; this.matBlur.uniforms.uDir.value.set(0, 1.9/this.h4);
-    renderer.setRenderTarget(this.rtV2); renderer.render(this.qs, this.qc);
-    this.quad.material = this.matFinal;
-    this.matFinal.uniforms.tScene.value = this.rtS.texture; this.matFinal.uniforms.tB1.value = this.rtV1.texture; this.matFinal.uniforms.tB2.value = this.rtV2.texture;
-    renderer.setRenderTarget(null); renderer.render(this.qs, this.qc);
-    if (this.probe > 0) {
-      this.probe--;
-      if (renderer.getContext().getError() !== renderer.getContext().NO_ERROR && this.msaa) {
-        this.msaa = 0; this.probe = 0; this.rtS.dispose(); this.rtS = null; this.resize();
-      }
-    }
-  }
-};
-BloomPipe.init();
-
-// ==================== 5. SEAMLESS SKY DOME + PINPOINT STARS + 3D AURORA ====================
-const skyUniforms = {
-  uZen: { value: new THREE.Color(EFFECTS[0].zen) },
-  uMid: { value: new THREE.Color(EFFECTS[0].mid) },
-  uHor: { value: new THREE.Color(EFFECTS[0].hor) },
-  uTime: { value: 0 },
-};
-scene.add(new THREE.Mesh(
-  new THREE.SphereGeometry(240, 36, 24),
-  new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: skyUniforms,
-    vertexShader: 'varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `uniform vec3 uZen,uMid,uHor; uniform float uTime; varying vec3 vD;
-      float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-      void main(){
-        float y = vD.y;
-        vec3 c = mix(uZen * 0.82, uHor, smoothstep(-0.36, 0.06, y));
-        c = mix(c, uMid, smoothstep(0.04, 0.34, y));
-        c = mix(c, uZen, smoothstep(0.30, 0.85, y));
-        if (y > 0.02) {
-          vec2 st = vD.xz / (y + 0.28) * 34.0;
-          vec2 id = floor(st), f = fract(st) - 0.5;
-          float r = h21(id);
-          if (r > 0.942) {
-            vec2 off = vec2(h21(id + 13.7), h21(id + 29.3)) - 0.5;
-            float star = smoothstep(0.10, 0.015, length(f - off * 0.55));
-            float tw = 0.5 + 0.5 * sin(uTime * (1.8 + r * 4.0) + r * 95.0);
-            c += vec3(1.25, 1.16, 0.98) * star * tw * smoothstep(0.02, 0.28, y) * 0.95;
-          }
-        }
-        gl_FragColor = vec4(c, 1.0);
-      }`
-  })
-));
-
-const auroraUniforms = { uTime: { value: 0 }, uAlpha: { value: 0.95 } };
-const auroraMat = new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: auroraUniforms,
-  vertexShader: `uniform float uTime; varying vec2 vUv;
-    void main(){ vUv=uv; vec3 p=position;
-      p.z += sin(p.x * 0.045 + uTime * 0.5) * 7.5 + cos(p.x * 0.09 - uTime * 0.3) * 2.5;
-      p.y += sin(p.x * 0.03 + uTime * 0.38) * 2.4;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-    }`,
-  fragmentShader: `uniform float uTime, uAlpha; varying vec2 vUv;
-    void main(){
-      float rays = pow(sin(vUv.x * 42.0 - uTime * 1.2) * 0.5 + 0.5, 2.4);
-      float vf = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.14, vUv.y);
-      float ef = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
-      vec3 col = mix(vec3(0.08, 1.15, 0.80), vec3(0.58, 0.34, 1.18), vUv.y);
-      float a = vf * ef * (0.28 + 0.72 * rays) * uAlpha * 0.44;
-      gl_FragColor = vec4(col * a, a);
-    }`
-});
-for (let i = 0; i < 2; i++) {
-  const r = new THREE.Mesh(new THREE.PlaneGeometry(195, 34, 56, 4), auroraMat);
-  r.position.set(i * 12 - 6, 42 + i * 8, -74 - i * 16);
-  r.rotation.y = i ? -0.18 : 0.14;
-  scene.add(r);
-}
-
-const hemiLight = new THREE.HemisphereLight(0x88b4e8, 0x161c2e, 0.74);
-scene.add(hemiLight);
-const keyLight = new THREE.DirectionalLight(0x9ee6ff, 1.50);
-keyLight.position.set(32, 48, 34);
-keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(2048, 2048);
-keyLight.shadow.camera.left = -44; keyLight.shadow.camera.right = 44;
-keyLight.shadow.camera.top = 44; keyLight.shadow.camera.bottom = -44;
-keyLight.shadow.near = 8; keyLight.shadow.far = 150;
-keyLight.shadow.bias = -0.00045;
-scene.add(keyLight);
-const warmFill = new THREE.DirectionalLight(0xffba70, 0.86);
-warmFill.position.set(-34, 20, -28);
-scene.add(warmFill);
-
-// ==================== 6. ORGANIC IRREGULAR PENINSULA & WINDING RIVER VALLEY ====================
-const worldGroup = new THREE.Group();
-scene.add(worldGroup);
-
-// Seamless Shimmering Winter Lake / River Water (silky organic ripples, fades invisibly into sky horizon!)
-const waterUniforms = { uTime: { value: 0 }, uCol: { value: new THREE.Color(0x0b1f36) }, uGlow: { value: new THREE.Color(0xffbd68) } };
-const waterMat = new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, uniforms: waterUniforms,
-  vertexShader: 'varying vec3 vWP; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }',
-  fragmentShader: `uniform float uTime; uniform vec3 uCol, uGlow; varying vec3 vWP;
-    void main(){
-      float dist = length(vWP.xz);
-      float w1 = sin(vWP.x * 0.28 + vWP.z * 0.19 + uTime * 0.75) * cos(vWP.z * 0.34 - vWP.x * 0.16 - uTime * 0.60);
-      float w2 = sin(vWP.x * 0.72 - vWP.z * 0.54 + uTime * 1.15) * 0.5;
-      float w3 = cos((vWP.x + vWP.z) * 1.15 - uTime * 0.9) * 0.35;
-      float rip = clamp(0.5 + 0.35 * w1 + 0.25 * w2 + 0.18 * w3, 0.0, 1.0);
-      float nearShore = exp(-max(0.0, dist - 27.0) * 0.09);
-      float glint = pow(rip, 5.0) * (0.22 + 0.34 * nearShore);
-      vec3 c = uCol * (0.68 + 0.28 * rip) + uGlow * glint;
-      float alpha = smoothstep(105.0, 42.0, dist);
-      gl_FragColor = vec4(c, alpha);
-    }`
-});
-const winterLake = new THREE.Mesh(new THREE.CircleGeometry(135, 64), waterMat);
-winterLake.rotation.x = -Math.PI / 2; winterLake.position.y = -0.82;
-worldGroup.add(winterLake);
-
-// Organic Irregular Curved Peninsula Island (with a genuine South-West River Cove under the curved tram bridge!)
-const islandContour = [
-  [-28, -14], [-22, -25], [-8, -28], [10, -27], [25, -21], [31, -8],
-  [30, 8], [23, 21], [10, 27], [-3, 25], [-12, 19], [-20, 14], [-29, 10], [-31, -2]
-];
-const islandCurve = new THREE.CatmullRomCurve3(islandContour.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'catmullrom', 0.5);
-const islandPts2D = islandCurve.getSpacedPoints(80).map(p => new THREE.Vector2(p.x, -p.z));
-const islandShape = new THREE.Shape(islandPts2D);
-
-// Dark stone rocky cliff embankment cleanly BELOW snowCap (Extrude depth 1.45 + bevel 0.25 => top at +1.70, so y=-1.75 puts top at -0.05!)
-const cliffGeo = new THREE.ExtrudeGeometry(islandShape, { depth: 1.45, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.4, bevelSegments: 2 });
-cliffGeo.rotateX(-Math.PI / 2);
-const cliffMesh = new THREE.Mesh(cliffGeo, new THREE.MeshStandardMaterial({ color: 0x2a3345, roughness: 0.88 }));
-cliffMesh.position.y = -1.75; cliffMesh.receiveShadow = true;
-worldGroup.add(cliffMesh);
-
-// Sculpted moonlit winter snow cap top surface (unburied at y = 0.0!)
-const snowTex = (() => {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-  const g = c.getContext('2d'); g.fillStyle = '#aebfd6'; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 2400; i++) {
-    g.fillStyle = rnd() > 0.45 ? 'rgba(235,244,255,0.28)' : 'rgba(110,136,172,0.20)';
-    g.beginPath(); g.arc(rnd()*512, rnd()*512, 2 + rnd()*14, 0, Math.PI*2); g.fill();
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); return t;
-})();
-const snowCapGeo = new THREE.ShapeGeometry(islandShape, 56);
-snowCapGeo.rotateX(-Math.PI / 2);
-const snowCap = new THREE.Mesh(snowCapGeo, new THREE.MeshStandardMaterial({ map: snowTex, roughness: 0.88, metalness: 0.03 }));
-snowCap.position.y = 0.0; snowCap.receiveShadow = true;
-worldGroup.add(snowCap);
-
-// Gentle Raised Snow Terrace Hill on the North-East for the European Alpine Inn (100% inside the tram loop!)
-const hillMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(6.0, 7.5, 1.05, 32),
-  new THREE.MeshStandardMaterial({ map: snowTex, roughness: 0.88, metalness: 0.03 })
-);
-hillMesh.position.set(14.0, 0.50, -13.6); hillMesh.receiveShadow = true;
-worldGroup.add(hillMesh);
-
-// ==================== 7. ORGANIC WINDING ROAD + CONNECTED IRREGULAR TRAM LOOP! ====================
-// Helper: Build a smooth curved ribbon mesh along any CatmullRomCurve3 (upward +Y winding!)
-function buildRibbon(curve, width, segments, y, mat) {
-  const pts = curve.getSpacedPoints(segments);
-  const pos = [], uvs = [], idx = [];
-  const up = new THREE.Vector3(0, 1, 0), tan = new THREE.Vector3(), side = new THREE.Vector3();
-  for (let i = 0; i <= segments; i++) {
-    const u = i / segments;
-    curve.getTangentAt(u % 1, tan).normalize();
-    side.crossVectors(up, tan).normalize();
-    const p = pts[i];
-    pos.push(p.x - side.x * width/2, y, p.z - side.z * width/2);
-    pos.push(p.x + side.x * width/2, y, p.z + side.z * width/2);
-    uvs.push(0, u * 18, 1, u * 18);
-    if (i < segments) {
-      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-      idx.push(a, c, b, b, c, d);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(idx); geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-// Wet-Reflective Curved Road Texture (dark twilight asphalt + snow curbs + amber dashed centerline!)
-const roadTex = (() => {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#8b99ad'; g.fillRect(0, 0, 256, 256); // curbs
-  g.fillStyle = '#1e2533'; g.fillRect(16, 0, 224, 256); // wet asphalt
-  g.fillStyle = 'rgba(244,196,98,0.82)'; g.fillRect(124, 24, 8, 92); g.fillRect(124, 152, 8, 92);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
-})();
-const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.36, metalness: 0.22 });
-
-// Winding Organic Town Road Loop (sweeps gracefully around the Central Christmas Plaza & connects every district!)
-const roadCurve = new THREE.CatmullRomCurve3([
-  [-15,  -4], [-8, -14], [ 4, -15], [16, -2], [20, 10],
-  [ 10,  18], [-4,  17], [-17, 13], [-21,  3]
-].map(([x, z]) => new THREE.Vector3(x, 0.05, z)), true, 'catmullrom', 0.45);
-worldGroup.add(buildRibbon(roadCurve, 4.4, 160, 0.05, roadMat));
-
-// Central Organic Cobblestone Christmas Plaza Circle (radial European stone paving linking Giant Hero Tree & OLED Screen!)
-const plazaTex = (() => {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-  const g = c.getContext('2d'); g.fillStyle = '#2d3748'; g.fillRect(0, 0, 512, 512);
-  g.translate(256, 256);
-  for (let r = 24; r < 252; r += 16) {
-    const cnt = Math.max(12, Math.floor(r * 0.42));
-    for (let k = 0; k < cnt; k++) {
-      const a = (k / cnt) * Math.PI * 2 + (r % 32 ? 0.08 : 0);
-      g.save(); g.rotate(a);
-      g.fillStyle = (k + r) % 3 === 0 ? '#475569' : (k + r) % 2 === 0 ? '#3b475c' : '#334155';
-      g.fillRect(r - 6, -5, 12, 10);
-      g.restore();
-    }
-  }
-  g.strokeStyle = 'rgba(230,190,104,0.68)'; g.lineWidth = 6;
-  g.beginPath(); g.arc(0, 0, 244, 0, Math.PI * 2); g.stroke();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-})();
-const plazaMesh = new THREE.Mesh(
-  new THREE.CircleGeometry(10.8, 48),
-  new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.56, metalness: 0.14 })
-);
-plazaMesh.rotation.x = -Math.PI / 2; plazaMesh.position.set(0.8, 0.038, 1.0); plazaMesh.receiveShadow = true;
-worldGroup.add(plazaMesh);
-
-// CONNECTED IRREGULAR CLOSED-LOOP TRAMWAY!
-// Flows directly out of LittlestTokyo's streetcar corner (-17.5, -13), curves along the West cove,
-// spans right over the South-West winter lake cove on a CURVED wooden railway trestle,
-// sweeps past the European Townhouses & Holiday Market, threads straight through the Medieval Stone Archway,
-// hugs the Alpine Inn hillside, and glides seamlessly back into LittlestTokyo Station!
-const tramCurve = new THREE.CatmullRomCurve3([
-  [-17.5, -13.0], // Exiting LittlestTokyo Streetcar Corner!
-  [-26.5,  -6.5], // West Cove Curve
-  [-27.2,   8.5], // Waterfront Promenade
-  [-18.0,  21.5], // Crossing South-West Curved Timber Bridge OVER Open Lake Water!
-  [  2.0,  26.0], // Southern Lake Curve
-  [ 21.5,  19.0], // Passing European Townhouses
-  [ 27.5,   4.5], // Approaching Medieval Stone Archway!
-  [ 25.5,  -7.5], // Threading straight through Stone Archway!
-  [ 15.0, -22.5], // Sweeping behind Alpine Inn Hill
-  [ -4.0, -25.0], // Northern Shoreline Curve returning to LittlestTokyo!
-].map(([x, z]) => new THREE.Vector3(x, 0.10, z)), true, 'catmullrom', 0.45);
-
-// Dark Stone Ballast Bed + Twin Steel Rails + 220 Wooden Sleepers + Overhead Catenary Poles along the Irregular Loop!
-{
-  const ballastMat = new THREE.MeshStandardMaterial({ color: 0x262e3d, roughness: 0.92 });
-  worldGroup.add(buildRibbon(tramCurve, 2.25, 180, 0.048, ballastMat));
-  const N = 220, up = new THREE.Vector3(0,1,0), sV = new THREE.Vector3(), tV = new THREE.Vector3();
-  const qR = new THREE.Quaternion(), s1 = new THREE.Vector3(1,1,1), m = new THREE.Matrix4();
-  const slInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.85, 0.11, 0.30), new THREE.MeshStandardMaterial({ color: 0x4a3425, roughness: 0.86 }), N);
-  const ironM = new THREE.MeshStandardMaterial({ color: 0x222a3a, metalness: 0.72, roughness: 0.45 });
-  const rL = [], rR = [], wirePts = [];
-  for (let i = 0; i < N; i++) {
-    const u = i / N, p = tramCurve.getPointAt(u);
-    tramCurve.getTangentAt(u, tV).normalize(); sV.crossVectors(up, tV).normalize();
-    qR.setFromUnitVectors(new THREE.Vector3(0,0,1), tV);
-    m.compose(new THREE.Vector3(p.x, 0.085, p.z), qR, s1); slInst.setMatrixAt(i, m);
-    rL.push(new THREE.Vector3(p.x + sV.x*0.56, 0.17, p.z + sV.z*0.56));
-    rR.push(new THREE.Vector3(p.x - sV.x*0.56, 0.17, p.z - sV.z*0.56));
-    wirePts.push(new THREE.Vector3(p.x, 3.65, p.z));
-    if (i % 16 === 0) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 4.0, 6), ironM);
-      pole.position.set(p.x - sV.x*1.55, 2.0, p.z - sV.z*1.55); worldGroup.add(pole);
-    }
-  }
-  slInst.instanceMatrix.needsUpdate = true; worldGroup.add(slInst);
-  const railM = new THREE.MeshStandardMaterial({ color: 0xc2d0e2, metalness: 0.88, roughness: 0.24 });
-  worldGroup.add(
-    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rL, true), 220, 0.065, 6, true), railM),
-    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rR, true), 220, 0.065, 6, true), railM),
-    new THREE.Line(new THREE.BufferGeometry().setFromPoints([...wirePts, wirePts[0]]), new THREE.LineBasicMaterial({ color: 0x7c8ea8, transparent: true, opacity: 0.42 }))
-  );
-}
-
-// CURVED Timber Railway Trestle Bridge 100% Mathematically Welded Along the South-West Lake Cove Segment (u = 0.23..0.38)!
-{
-  const woodM = new THREE.MeshStandardMaterial({ color: 0x624029, roughness: 0.72 });
-  const up = new THREE.Vector3(0,1,0), tV = new THREE.Vector3(), sV = new THREE.Vector3();
-  const qR = new THREE.Quaternion();
-  const railPtsL = [], railPtsR = [];
-  const BSTEPS = 24;
-  for (let i = 0; i <= BSTEPS; i++) {
-    const u = lerp(0.23, 0.38, i / BSTEPS);
-    const p = tramCurve.getPointAt(u);
-    tramCurve.getTangentAt(u, tV).normalize(); sV.crossVectors(up, tV).normalize();
-    qR.setFromUnitVectors(new THREE.Vector3(0,0,1), tV);
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.24, 1.15), woodM);
-    plank.position.set(p.x, -0.02, p.z); plank.quaternion.copy(qR); plank.receiveShadow = true; worldGroup.add(plank);
-    railPtsL.push(new THREE.Vector3(p.x + sV.x*1.52, 0.82, p.z + sV.z*1.52));
-    railPtsR.push(new THREE.Vector3(p.x - sV.x*1.52, 0.82, p.z - sV.z*1.52));
-    if (i % 4 === 0) {
-      for (const sd of [-1, 1]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.96, 0.14), woodM);
-        post.position.set(p.x + sV.x*1.52*sd, 0.42, p.z + sV.z*1.52*sd); worldGroup.add(post);
-        const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.5, 8), woodM);
-        pier.position.set(p.x + sV.x*1.2*sd, -0.78, p.z + sV.z*1.2*sd); worldGroup.add(pier);
-      }
-    }
-  }
-  worldGroup.add(
-    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPtsL), 32, 0.08, 6, false), woodM),
-    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPtsR), 32, 0.08, 6, false), woodM)
-  );
-}
-
-// 2-Car Articulated Vintage Green & Cream Anime Winter Tram!
-function buildTramCar(isLead) {
-  const g = new THREE.Group();
-  const mint = new THREE.MeshStandardMaterial({ color: 0x2c6e58, roughness: 0.42, metalness: 0.25 });
-  const crm  = new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: 0.48 });
-  const winM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 1.32, 0.62) });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xe6be68, metalness: 0.85, roughness: 0.24 });
-  const low = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.88, 5.1), mint); low.position.y = 0.72; low.castShadow = true; g.add(low);
-  const belt = new THREE.Mesh(new THREE.BoxGeometry(1.80, 0.10, 5.16), brass); belt.position.y = 1.16; g.add(belt);
-  const up = new THREE.Mesh(new THREE.BoxGeometry(1.70, 1.05, 4.95), crm); up.position.y = 1.68; up.castShadow = true; g.add(up);
-  for (let k = -1.6; k <= 1.6; k += 1.05) {
-    const ws = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.62, 0.74), winM); ws.position.set(0, 1.72, k); g.add(ws);
-  }
-  const we = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.62, 5.02), winM); we.position.y = 1.72; g.add(we);
-  const rf = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.28, 4.85), new THREE.MeshStandardMaterial({ color: 0xd8e4f2, roughness: 0.52 })); rf.position.y = 2.34; g.add(rf);
-  if (isLead) {
-    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.1, 1.4) })); hl.position.set(0, 0.85, 2.58); g.add(hl);
-    const beam = new THREE.Mesh(new THREE.ConeGeometry(1.6, 5.5, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe4a8, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
-    beam.rotation.x = -Math.PI/2; beam.position.set(0, 0.8, 5.3); g.add(beam);
-    const tl = new THREE.PointLight(0xffcf78, 16, 16, 1.6); tl.position.set(0, 1.8, 1.2); g.add(tl);
-  } else {
-    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 0.2, 0.2) })); tail.position.set(0, 0.85, -2.58); g.add(tail);
-  }
-  worldGroup.add(g); return g;
-}
-const tramLead = buildTramCar(true), tramTail = buildTramCar(false);
-let tramU = 0.08;
-
-// ==================== 8. TOWERING HERO CHRISTMAS TREE (BIGGEST IN THE ENTIRE TOWN!) + 15 CLICKABLE HARDWARE LEDs! ====================
-const clickableObjects = [];
-const heroLedMeshes = [];
-const heroTreeGroup = new THREE.Group();
-heroTreeGroup.position.set(-0.5, 0.04, 1.5);
-worldGroup.add(heroTreeGroup);
-
-let heroFairyInst = null, heroStar = null;
-{
-  const pineM = [
-    new THREE.MeshStandardMaterial({ color: 0x0d3a29, roughness: 0.76 }),
-    new THREE.MeshStandardMaterial({ color: 0x16523b, roughness: 0.72 }),
-    new THREE.MeshStandardMaterial({ color: 0x1e6347, roughness: 0.70 }),
-  ];
-  const snowM = new THREE.MeshStandardMaterial({ color: 0xedf5ff, roughness: 0.62 });
-  const brassM = new THREE.MeshStandardMaterial({ color: 0xe6be68, metalness: 0.88, roughness: 0.22 });
-
-  // Grand Carved Circular Tree Plaza Plinth
-  const pBase = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.1, 0.9, 28), new THREE.MeshStandardMaterial({ color: 0x30394d, roughness: 0.7 }));
-  pBase.position.y = 0.45; pBase.receiveShadow = true; pBase.castShadow = true; heroTreeGroup.add(pBase);
-  const pRim = new THREE.Mesh(new THREE.TorusGeometry(4.65, 0.20, 8, 32), brassM);
-  pRim.rotation.x = Math.PI/2; pRim.position.y = 0.92; heroTreeGroup.add(pRim);
-  const pSnow = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.45, 0.28, 24), snowM);
-  pSnow.position.y = 0.92; heroTreeGroup.add(pSnow);
-
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.95, 4.8, 10), new THREE.MeshStandardMaterial({ color: 0x452d20 }));
-  trunk.position.y = 2.8; trunk.castShadow = true; heroTreeGroup.add(trunk);
-
-  // 10 Sculpted Snow-Dusted Pine Tiers Towering to Y = 18.8 (BIGGEST LANDMARK IN TOWN!)
-  for (let t = 0; t < 10; t++) {
-    const f = t / 9, y = 2.6 + f * 13.8, rad = lerp(4.95, 0.65, Math.pow(f, 0.86));
-    const core = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.84, lerp(2.5, 1.15, f), 12), pineM[t % 3]);
-    core.position.y = y + 0.3; core.castShadow = true; core.receiveShadow = true; heroTreeGroup.add(core);
-    const nf = Math.max(5, Math.round(lerp(14, 5, f)));
-    for (let k = 0; k < nf; k++) {
-      const a = (k / nf) * Math.PI * 2 + t * 0.55;
-      const fr = new THREE.Mesh(new THREE.ConeGeometry(lerp(1.05, 0.32, f), rad * 0.72, 6), pineM[(t+k)%3]);
-      fr.position.set(Math.cos(a)*rad*0.45, y - 0.12, Math.sin(a)*rad*0.45);
-      fr.rotation.order = 'YXZ'; fr.rotation.y = -a; fr.rotation.z = -Math.PI * 0.36; fr.castShadow = true; heroTreeGroup.add(fr);
-      const sn = new THREE.Mesh(new THREE.SphereGeometry(lerp(0.42, 0.14, f), 7, 5), snowM);
-      sn.scale.set(1.3, 0.45, 1.1);
-      sn.position.set(Math.cos(a)*rad*0.82, y - 0.08, Math.sin(a)*rad*0.82); heroTreeGroup.add(sn);
-    }
-  }
-
-  // 200 Fine Spiraling HDR Twinkling Micro-Fairy Lights
-  heroFairyInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), 200);
-  const m = new THREE.Matrix4(), c = new THREE.Color();
-  for (let i = 0; i < 200; i++) {
-    const f = i / 199, y = 2.4 + f * 14.0, r = lerp(4.85, 0.42, Math.pow(f, 0.86)) + 0.14, a = f * Math.PI * 16;
-    m.makeTranslation(Math.cos(a)*r, y, Math.sin(a)*r);
-    heroFairyInst.setMatrixAt(i, m); heroFairyInst.setColorAt(i, c.setRGB(1.6, 1.25, 0.55));
-  }
-  heroFairyInst.instanceMatrix.needsUpdate = true; heroTreeGroup.add(heroFairyInst);
-
-  // 15 LARGE, CLEARLY VISIBLE, CLICKABLE HARDWARE-SYNCED JEWEL ORB LEDs (Exact 1+2+3+4+5 PCB Tiers!)
-  const ledTiers = [
-    [1, 16.4, 0.7], [2, 13.6, 1.55], [3, 10.6, 2.55], [4, 7.4, 3.65], [5, 4.2, 4.65]
-  ];
-  let ledIdx = 0;
-  ledTiers.forEach(([cnt, ly, lrad]) => {
-    for (let k = 0; k < cnt; k++) {
-      // Spread visibly across the front-facing hemisphere + gentle 360 wrap so all 15 are easy to see & click!
-      const ang = cnt === 1 ? 0 : (-Math.PI * 0.42 + (k / (cnt - 1)) * Math.PI * 0.84) + (ly * 0.05);
-      const orbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 1.4, 0.65) });
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(ledIdx === 0 ? 0.44 : 0.36, 14, 14), orbMat);
-      orb.position.set(Math.sin(ang) * lrad, ly, Math.cos(ang) * lrad);
-      orb.userData = { kind: 'treeLed', ledIndex: ledIdx };
-      clickableObjects.push(orb);
-      heroTreeGroup.add(orb);
-      heroLedMeshes.push(orb);
-      ledIdx++;
-    }
-  });
-
-  // Gift boxes around base
-  const gCols = [0xd63447, 0x2f6f9f, 0xe8b949, 0x2e8b57, 0xb84a9e, 0xf2f4f8];
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2, rad = 2.4 + (i % 3) * 0.72;
-    const bw = 0.72 + rnd()*0.5, bh = 0.6 + rnd()*0.5, bd = 0.72 + rnd()*0.5;
-    const bx = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), new THREE.MeshStandardMaterial({ color: gCols[i % gCols.length], roughness: 0.5 }));
-    bx.position.set(Math.cos(a)*rad, 1.05 + bh/2, Math.sin(a)*rad); bx.rotation.y = rnd()*3; bx.castShadow = true;
-    heroTreeGroup.add(bx);
-  }
-
-  // Clickable Towering Bethlehem Star Topper (Triggers Town-Wide Domino Light Wave + Fireworks!)
-  heroStar = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.0, 0.85) }));
-  heroStar.position.y = 18.0; heroStar.userData = { kind: 'treeStar' };
-  clickableObjects.push(heroStar); heroTreeGroup.add(heroStar);
-
-  const treeGlow = new THREE.PointLight(0xffcb6e, 44, 42, 1.5); treeGlow.position.set(0, 9.5, 0); heroTreeGroup.add(treeGlow);
-}
-
-// ==================== 9. GRAND PLAZA CURVED LAS VEGAS OLED MEDIA PAVILION (1:1 HARDWARE OLED SYNC!) ====================
-const screenCan = document.createElement('canvas'); screenCan.width = 512; screenCan.height = 256;
-const sCtx = screenCan.getContext('2d');
-const screenTex = new THREE.CanvasTexture(screenCan); screenTex.colorSpace = THREE.SRGBColorSpace;
-const screenUniforms = { tMedia: { value: screenTex }, uTime: { value: 0 }, uAccent: { value: new THREE.Color(EFFECTS[0].accent) } };
-const screenMat = new THREE.ShaderMaterial({
-  uniforms: screenUniforms, side: THREE.FrontSide,
-  vertexShader: `varying vec2 vUv; varying vec3 vWN, vWP;
-    void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; vWN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*wp; }`,
-  fragmentShader: `uniform sampler2D tMedia; uniform float uTime; uniform vec3 uAccent; varying vec2 vUv; varying vec3 vWN, vWP;
-    void main(){
-      vec3 tex = texture2D(tMedia, vUv).rgb;
-      vec2 g = fract(vUv * vec2(128.0, 64.0));
-      float dotM = smoothstep(0.06,0.24,g.x)*smoothstep(0.94,0.76,g.x)*smoothstep(0.06,0.24,g.y)*smoothstep(0.94,0.76,g.y);
-      vec3 V = normalize(cameraPosition - vWP);
-      float fres = pow(1.0 - max(dot(normalize(vWN), V), 0.0), 2.8);
-      float sweep = exp(-pow(fract(vUv.x - uTime*0.14)-0.5, 2.0)*80.0)*0.28;
-      vec3 col = tex * mix(0.80, 1.24, dotM) * 1.55 + uAccent * (fres * 0.65 + sweep);
-      gl_FragColor = vec4(col, 1.0);
-    }`
-});
-const screenPavilion = new THREE.Group();
-screenPavilion.position.set(8.6, 0.04, -4.4);
-screenPavilion.rotation.y = -0.22;
-{
-  const darkM = new THREE.MeshStandardMaterial({ color: 0x151c2a, roughness: 0.35, metalness: 0.58 });
-  const backM = new THREE.MeshStandardMaterial({ color: 0x111722, roughness: 0.38, metalness: 0.65, side: THREE.BackSide });
-  const brassM = new THREE.MeshStandardMaterial({ color: 0xe6be68, roughness: 0.22, metalness: 0.88 });
-  const base = new THREE.Mesh(new THREE.BoxGeometry(9.2, 2.6, 3.2), darkM); base.position.y = 1.3; base.castShadow = true; screenPavilion.add(base);
-  const winGlow = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.6, 3.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.08, 0.58) }));
-  winGlow.position.y = 1.1; screenPavilion.add(winGlow);
-  // Curved Las Vegas OLED Media Screen prominently facing the Grand Square + Opaque Obsidian Backplate (no backwards text from behind!)
-  const scr = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.5, 4.4, 32, 1, true, -0.54, 1.08), screenMat);
-  scr.position.set(0, 5.0, -6.7); scr.userData = { kind: 'oledScreen' }; clickableObjects.push(scr); screenPavilion.add(scr);
-  const scrBack = new THREE.Mesh(new THREE.CylinderGeometry(8.44, 8.44, 4.46, 32, 1, true, -0.55, 1.10), backM);
-  scrBack.position.set(0, 5.0, -6.7); screenPavilion.add(scrBack);
-  const bTop = new THREE.Mesh(new THREE.TorusGeometry(8.56, 0.14, 8, 32, 1.08), brassM);
-  bTop.rotation.x = Math.PI/2; bTop.rotation.z = Math.PI/2 - 0.54; bTop.position.set(0, 7.22, -6.7);
-  const bBot = bTop.clone(); bBot.position.y = 2.78;
-  screenPavilion.add(bTop, bBot);
-  const scrBounce = new THREE.PointLight(0x5ef2d6, 22, 22, 1.5); scrBounce.position.set(0, 4.8, 3.2); screenPavilion.add(scrBounce);
-  screenPavilion.userData.bounce = scrBounce;
-}
-worldGroup.add(screenPavilion);
-
-// ==================== 10. LOAD DIVERSE HIGH-DETAIL STUDIO GLB LANDMARKS (ZERO DUPLICATE CLONES!) ====================
-const draco = new DRACOLoader();
-draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
-const gltfLoader = new GLTFLoader();
-gltfLoader.setDRACOLoader(draco);
-
-const mixers = [];
-const tintMats = [];
-const streetLamps = []; // 12 Interactive Streetlamps with 4 Wildly Different Click Effects!
-const actors = { fox: null, foxActions: {}, foxCur: null, stork: null, ferrari: null };
-const ldFill = document.getElementById('ldFill');
-
-const BAB = 'https://cdn.jsdelivr.net/gh/BabylonJS/Assets@master/meshes/';
-const THR = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/';
-
-// Helper: Compute tight bounding box strictly from VISIBLE Mesh geometry (ignores empty cameras/lights/stripped ground slabs!)
-function visibleMeshBox(root) {
-  root.updateMatrixWorld(true);
-  const box = new THREE.Box3(), b = new THREE.Box3();
-  root.traverse(o => {
-    if (!o.isMesh || !o.visible) return;
-    b.setFromObject(o);
-    if (!b.isEmpty()) box.union(b);
-  });
-  return box;
-}
-
-// Helper: Strip oversized flat snow/ground/terrain slabs bundled inside third-party diorama GLBs!
-function stripBundledGround(root) {
-  root.updateMatrixWorld(true);
-  const fullBox = visibleMeshBox(root), fullSz = fullBox.getSize(new THREE.Vector3());
-  const maxSpan = Math.max(fullSz.x, fullSz.z, 0.001);
-  const b = new THREE.Box3(), sz = new THREE.Vector3();
-  root.traverse(o => {
-    if (!o.isMesh) return;
-    b.setFromObject(o); b.getSize(sz);
-    const nm = (o.name + ' ' + (o.material?.name || '')).toLowerCase();
-    const isFlatSlab = Math.max(sz.x, sz.z) > maxSpan * 0.55 && sz.y < Math.max(sz.x, sz.z) * 0.16;
-    const isGroundName = /ground|snow_?plane|floor|terrain|plane|disc|base_?snow|circle|landscape/.test(nm) && sz.y < Math.max(sz.x, sz.z) * 0.25;
-    if (isFlatSlab || isGroundName) o.visible = false;
-  });
-}
-
-function groundAndPlace(obj, targetSize, x, y, z, rotY = 0, opts = {}) {
-  const { warmWindows = false, scaleByHeight = false, colorMult = null } = typeof opts === 'boolean' ? { warmWindows: opts } : opts;
-  const box = visibleMeshBox(obj);
-  const sz = box.getSize(new THREE.Vector3());
-  const ctr = box.getCenter(new THREE.Vector3());
-  const denom = scaleByHeight ? Math.max(sz.y, 0.001) : Math.max(sz.x, sz.z, 0.001);
-  const sc = targetSize / denom;
-  obj.scale.setScalar(sc);
-  obj.position.set(-ctr.x * sc, -box.min.y * sc, -ctr.z * sc);
-  const wrap = new THREE.Group();
-  wrap.add(obj);
-  wrap.position.set(x, y, z);
-  wrap.rotation.y = rotY;
-  wrap.userData.actualSize = sz.clone().multiplyScalar(sc);
-  obj.traverse(o => {
-    if (!o.isMesh || !o.visible || !o.material) return;
-    o.castShadow = true; o.receiveShadow = true;
-    const m = o.material.clone();
-    if (colorMult && m.color) m.color.multiply(new THREE.Color(colorMult));
-    m.userData.baseColor = m.color ? m.color.clone() : new THREE.Color(1,1,1);
-    const nm = (m.name || o.name || '').toLowerCase();
-    if (warmWindows && (nm.includes('window') || nm.includes('glass'))) {
-      m.emissive = new THREE.Color(0xffbe63); m.emissiveIntensity = 1.45;
-    }
-    o.material = m;
-    tintMats.push(m);
-  });
-  worldGroup.add(wrap);
-  return wrap;
-}
-
-// Pre-sample tram & road points so trees NEVER block the tram or road!
-const clearSamplesTram = tramCurve.getSpacedPoints(120);
-const clearSamplesRoad = roadCurve.getSpacedPoints(90);
-function isClearOfTracks(x, z, minTram = 3.8, minRoad = 3.0) {
-  for (const p of clearSamplesTram) if (Math.hypot(p.x - x, p.z - z) < minTram) return false;
-  for (const p of clearSamplesRoad) if (Math.hypot(p.x - x, p.z - z) < minRoad) return false;
-  return true;
-}
-
-const LOAD_LIST = [
-  // 1. ONLY ONE LittlestTokyo (Japanese Old-Town Streetcar Quarter — North-West Waterfront!)
-  { key:'tokyo', url: THR + 'LittlestTokyo.glb', onLoad: g => {
-    groundAndPlace(g.scene, 14.5, -14.2, 0.02, -13.5, 0.42, { warmWindows: false });
-    if (g.animations.length) { const mx = new THREE.AnimationMixer(g.scene); mx.clipAction(g.animations[0]).play(); mixers.push(mx); }
-    const l = new THREE.PointLight(0xffbd66, 22, 18, 1.5); l.position.set(-13, 3.8, -11); worldGroup.add(l);
-  }},
-  // 2. European Stone-and-Timber Alpine Tavern / Inn (on the North-East Raised Terrace Hill!)
-  { key:'inn', url: BAB + 'villagePack/inn/inn.glb', onLoad: g => {
-    groundAndPlace(g.scene, 9.8, 14.0, 1.02, -13.6, -0.58, { warmWindows: true });
-    const l = new THREE.PointLight(0xffb45c, 22, 20, 1.5); l.position.set(13.0, 4.4, -10.8); worldGroup.add(l);
-  }},
-  // 3. Official Christmas Holiday Village Festive Archway & Bell (East Festive Market Entrance!)
-  { key:'holiday', url: BAB + 'holiday2021.glb', onLoad: g => {
-    groundAndPlace(g.scene, 10.8, 15.6, 0.02, 7.6, -0.82, { warmWindows: true });
-    const l = new THREE.PointLight(0xffcb72, 20, 18, 1.5); l.position.set(15.2, 3.8, 7.6); worldGroup.add(l);
-  }},
-  // 4. European Painted Townhouses (Stripped of bundled ground & scaled to full neighborhood height on South Boulevard!)
-  { key:'houses', url: BAB + 'both_houses_scene.glb', onLoad: g => {
-    stripBundledGround(g.scene);
-    groundAndPlace(g.scene, 13.8, 3.5, 0.02, 19.6, 2.95, { warmWindows: true });
-    const l = new THREE.PointLight(0xffbe68, 20, 18, 1.5); l.position.set(3.5, 3.6, 17.5); worldGroup.add(l);
-  }},
-  // 5. Riverside Timber Waterwheel Sawmill (West Cove!)
-  { key:'sawmill', url: BAB + 'villagePack/sawMill/sawMill.glb', onLoad: g => {
-    groundAndPlace(g.scene, 9.2, -19.8, 0.02, 4.2, 1.25, { warmWindows: true });
-  }},
-  // 6. Cozy European Timber Cottages (South-West & North Lanes!)
-  { key:'cottage', url: BAB + 'villagePack/cottage/cottage.glb', onLoad: g => {
-    const c2 = g.scene.clone();
-    groundAndPlace(g.scene, 7.6, -12.6, 0.02, 13.5, 2.25, { warmWindows: true });
-    groundAndPlace(c2,      6.8,  -1.8, 0.02, -19.6, 0.25, { warmWindows: true });
-  }},
-  // 7. Ancient Medieval Stone Archway — Centered so the Winding Tram passes SQUARELY THROUGH the stone arch opening!
-  { key:'arch', url: BAB + 'villagePack/wallArch/wallArch.glb', onLoad: g => {
-    const pA = tramCurve.getPointAt(0.69), tA = tramCurve.getTangentAt(0.69).normalize();
-    const sA = new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0), tA).normalize();
-    const rawSz = visibleMeshBox(g.scene).getSize(new THREE.Vector3());
-    const baseRot = Math.atan2(tA.x, tA.z);
-    const rot = rawSz.z > rawSz.x ? baseRot + Math.PI / 2 : baseRot;
-    // Offset inward along track-perpendicular so the stone arch opening sits DEAD-CENTER over the twin rails!
-    groundAndPlace(g.scene, 8.8, pA.x + sA.x * 2.6, 0.0, pA.z + sA.z * 2.6, rot, { warmWindows: false });
-  }},
-  // 8. Stone Village Wishing Well (beside the Central Square)
-  { key:'well', url: BAB + 'villagePack/waterwell/waterwell.glb', onLoad: g => {
-    groundAndPlace(g.scene, 2.8, 7.2, 0.03, 8.2, 0.4, { warmWindows: false });
-  }},
-  // 9. Winter-Frosted Village Trees placed strictly CLEAR of both Tramway & Boulevard!
-  { key:'tree2', url: BAB + 'villagePack/tree2/tree2.glb', onLoad: g => {
-    [[-22,-18,5.0],[-10,-21,4.8],[5,-21,5.2],[23,-17,4.8],[23,12,4.6],[-19,11,4.4],[-7,19,4.2],[12,21,4.6],[-23,-2,4.4],[11,-8,4.2]].forEach(([x,z,sz]) => {
-      if (isClearOfTracks(x, z, 3.6, 2.8)) {
-        groundAndPlace(g.scene.clone(), sz, x, 0.02, z, rnd()*6.28, { colorMult: 0x457360 });
-      }
-    });
-  }},
-  // 10. Photorealistic Red Ferrari cruising smoothly along the Winding Town Boulevard!
-  { key:'ferrari', url: THR + 'ferrari.glb', onLoad: g => {
-    const f = g.scene;
-    const box = visibleMeshBox(f), sz = box.getSize(new THREE.Vector3());
-    const sc = 3.5 / Math.max(sz.x, sz.z, 0.01);
-    f.scale.setScalar(sc); f.position.y = -box.min.y * sc;
-    const wrap = new THREE.Group(); wrap.add(f);
-    const hl = new THREE.PointLight(0xfff0c8, 12, 12, 1.6); hl.position.set(0, 0.9, -2.0); wrap.add(hl);
-    worldGroup.add(wrap); actors.ferrari = wrap;
-  }},
-  // 11. 3 DISTINCT Textured Vintage Streetlamps -> Placed along avenues with 4 WILDLY DIFFERENT CLICK EFFECTS!
-  { key:'lp1', url: BAB + 'villagePack/lightPost1/lightPost1.glb', onLoad: g => registerStreetLamps(g.scene, 0) },
-  { key:'lp2', url: BAB + 'villagePack/lightPost2/lightPost2.glb', onLoad: g => registerStreetLamps(g.scene, 1) },
-  { key:'lp3', url: BAB + 'villagePack/lightPost3/lightPost3.glb', onLoad: g => registerStreetLamps(g.scene, 2) },
-  // 12. Real Animated Fox & Soaring Stork!
-  { key:'fox', url: 'https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Assets@main/Models/Fox/glTF-Binary/Fox.glb', onLoad: g => {
-    const fox = g.scene; fox.scale.setScalar(0.016);
-    fox.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    worldGroup.add(fox); actors.fox = fox;
-    const mx = new THREE.AnimationMixer(fox); mixers.push(mx);
-    g.animations.forEach(c => { actors.foxActions[c.name] = mx.clipAction(c); });
-    if (actors.foxActions['Walk']) { actors.foxActions['Walk'].play(); actors.foxCur = actors.foxActions['Walk']; }
-  }},
-  { key:'stork', url: THR + 'Stork.glb', onLoad: g => {
-    const bird = g.scene; bird.scale.setScalar(0.022);
-    scene.add(bird); actors.stork = bird;
-    const mx = new THREE.AnimationMixer(bird); mixers.push(mx);
-    if (g.animations[0]) mx.clipAction(g.animations[0]).play();
-  }},
-];
-
-// 12 Streetlamp Coordinates & 4 DRAMATICALLY DIFFERENT MAGIC EFFECTS!
-const LAMP_SPECS = [
-  // Group 0 (lightPost1)
-  { x: -7.5, z:  8.5, type: 0, label:'🔥 暖金星火灯', col: 0xffbd52 },
-  { x:  8.0, z:  4.2, type: 1, label:'❄️ 极冰暴雪灯', col: 0x52e5ff },
-  { x: -8.5, z: -4.5, type: 2, label:'🌸 樱雪花瓣灯', col: 0xff78c8 },
-  { x:  2.0, z: 12.2, type: 3, label:'⚡ 赛博极光灯', col: 0xb666ff },
-  // Group 1 (lightPost2)
-  { x:-16.2, z:  9.2, type: 1, label:'❄️ 极冰暴雪灯', col: 0x52e5ff },
-  { x: 13.8, z:  0.8, type: 2, label:'🌸 樱雪花瓣灯', col: 0xff78c8 },
-  { x: -3.5, z:-12.5, type: 3, label:'⚡ 赛博极光灯', col: 0xb666ff },
-  { x: 13.8, z: 13.2, type: 0, label:'🔥 暖金星火灯', col: 0xffbd52 },
-  // Group 2 (lightPost3)
-  { x:-17.2, z: -2.0, type: 0, label:'🔥 暖金星火灯', col: 0xffbd52 },
-  { x:  8.5, z:-12.5, type: 1, label:'❄️ 极冰暴雪灯', col: 0x52e5ff },
-  { x: -8.5, z: 16.0, type: 2, label:'🌸 樱雪花瓣灯', col: 0xff78c8 },
-  { x: 19.2, z: 11.2, type: 3, label:'⚡ 赛博极光灯', col: 0xb666ff },
-];
-
-function registerStreetLamps(protoScene, groupIdx) {
-  const slice = LAMP_SPECS.slice(groupIdx * 4, groupIdx * 4 + 4);
-  slice.forEach((sp, localIdx) => {
-    const idx = groupIdx * 4 + localIdx;
-    // Scale streetlamp cleanly by HEIGHT (3.9 units), keep rich dark bronze/wood post
-    const wrap = groundAndPlace(protoScene.clone(), 3.9, sp.x, 0.04, sp.z, rnd() * 6.28, { scaleByHeight: true, colorMult: 0x524a44 });
-    const postH = wrap.userData.actualSize ? wrap.userData.actualSize.y : 3.9;
-    // Find exact hanging lantern sub-mesh center if present, otherwise crown the lamp post finial cleanly!
-    wrap.updateMatrixWorld(true);
-    const invW = new THREE.Matrix4().copy(wrap.matrixWorld).invert();
-    let lanternPos = new THREE.Vector3(0, postH + 0.06, 0);
-    let bestScore = -1;
-    const mb = new THREE.Box3(), ms = new THREE.Vector3(), mc = new THREE.Vector3();
-    wrap.traverse(o => {
-      if (!o.isMesh || !o.visible) return;
-      mb.setFromObject(o); mb.getSize(ms); mb.getCenter(mc);
-      mc.applyMatrix4(invW);
-      const maxD = Math.max(ms.x, ms.y, ms.z);
-      if (maxD < postH * 0.42 && mc.y > postH * 0.48) {
-        const sc = mc.y - maxD;
-        if (sc > bestScore) { bestScore = sc; lanternPos.copy(mc); }
-      }
-    });
-    const orbCol = new THREE.Color(sp.col).multiplyScalar(1.9);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 12), new THREE.MeshBasicMaterial({ color: orbCol }));
-    orb.position.copy(lanternPos);
-    orb.userData = { kind: 'lamp', lampIdx: idx };
-    wrap.add(orb);
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, postH + 0.4, 8), new THREE.MeshBasicMaterial({ visible: false }));
-    hit.position.set(0, postH * 0.5, 0); hit.userData = { kind: 'lamp', lampIdx: idx };
-    wrap.add(hit); clickableObjects.push(hit, orb);
-
-    const pl = new THREE.PointLight(sp.col, 11, 14, 1.6); pl.position.copy(lanternPos); wrap.add(pl);
-    streetLamps[idx] = { wrap, orb, pl, sp, boost: 0, beam: null };
-  });
-}
-
-let loadedCnt = 0;
-LOAD_LIST.forEach(item => {
-  gltfLoader.load(item.url, gltf => {
-    try { item.onLoad(gltf); } catch (e) { console.warn(item.key, e); }
-    loadedCnt++;
-    ldFill.style.width = Math.min(100, Math.round(loadedCnt / LOAD_LIST.length * 100)) + '%';
-    if (loadedCnt >= LOAD_LIST.length - 1) setTimeout(() => document.getElementById('loader').classList.add('hide'), 320);
-  }, undefined, () => {
-    loadedCnt++;
-    if (loadedCnt >= LOAD_LIST.length - 1) setTimeout(() => document.getElementById('loader').classList.add('hide'), 320);
-  });
-});
-setTimeout(() => document.getElementById('loader').classList.add('hide'), 7500);
-
-// ==================== 11. DRAMATIC INTERACTIVE FX ENGINE (4 DISTINCT LAMP MAGIC TYPES + FIREWORKS!) ====================
-const fxBursts = [];
-const fxRings  = [];
-const fxBeams  = [];
-
-function spawnParticles(origin, colHex, count, speed, spiral = false) {
-  const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(colHex).multiplyScalar(2.0) });
-  const geo = new THREE.SphereGeometry(0.14, 6, 6);
-  for (let i = 0; i < count; i++) {
-    const p = new THREE.Mesh(geo, mat); p.position.copy(origin);
-    const a = rnd() * Math.PI * 2, spd = (0.4 + rnd() * 0.9) * speed;
-    p.userData = { vel: new THREE.Vector3(Math.cos(a)*spd, 3.5 + rnd()*speed*1.3, Math.sin(a)*spd), life: 1.1 + rnd()*0.7, spiral, ang: a };
-    scene.add(p); fxBursts.push(p);
-  }
-}
-function spawnShockRing(origin, colHex, maxScale = 12) {
-  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(colHex).multiplyScalar(2.0), transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.05, 32), m);
-  ring.rotation.x = -Math.PI / 2; ring.position.set(origin.x, 0.25, origin.z);
-  ring.userData = { life: 1.0, maxScale };
-  scene.add(ring); fxRings.push(ring);
-}
-function spawnSkyBeam(origin, colHex) {
-  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(colHex).multiplyScalar(1.9), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.95, 36, 12, 1, true), m);
-  beam.position.set(origin.x, 18, origin.z);
-  beam.userData = { life: 1.4 };
-  scene.add(beam); fxBeams.push(beam);
-}
-
-function triggerLampEffect(idx) {
-  const L = streetLamps[idx]; if (!L) return;
-  const wp = new THREE.Vector3(L.sp.x, 3.6, L.sp.z);
-  L.boost = 1.6;
-  const t = L.sp.type;
-  if (t === 0) {
-    // Warm Gold Sparkler Fountain + Major Chord
-    spawnParticles(wp, 0xffcc55, 42, 4.8, false);
-    playChime(523.25, 0.6); setTimeout(() => playChime(659.25, 0.5), 75); setTimeout(() => playChime(783.99, 0.5), 150);
-    toast('🔥 暖金星火灯 · 绽放金色星火雨');
-  } else if (t === 1) {
-    // Frost Nova Shockwave + Blizzard Vortex
-    spawnShockRing(wp, 0x52e5ff, 15);
-    spawnParticles(wp, 0x99f2ff, 34, 5.5, false);
-    state.blizzardBurst = 2.8;
-    playChime(1046.5, 0.55); setTimeout(() => playChime(1318.5, 0.45), 90);
-    toast('❄️ 极冰暴雪灯 · 触发冰晶寒霜冲击波');
-  } else if (t === 2) {
-    // Sakura Spiral Petal Shower
-    spawnParticles(wp, 0xff85cc, 46, 4.2, true);
-    spawnShockRing(wp, 0xff85cc, 9);
-    playChime(587.33, 0.5); setTimeout(() => playChime(880, 0.5), 80); setTimeout(() => playChime(1174.7, 0.45), 160);
-    toast('🌸 樱雪花瓣灯 · 卷起漫天樱花旋风');
-  } else {
-    // Cyber Neon Aurora Sky-Pillar!
-    spawnSkyBeam(wp, 0xc066ff);
-    spawnShockRing(wp, 0x38f2ff, 12);
-    playChime(440, 0.55, 'sawtooth'); setTimeout(() => playChime(659.25, 0.45, 'triangle'), 90);
-    toast('⚡ 赛博极光灯 · 发射极光冲天光柱');
-  }
-}
-
-// ==================== 12. BOKEH SNOW, SAKURA & SKY LANTERNS ====================
-const softDisc = (() => {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
-  const g = c.getContext('2d'); const gr = g.createRadialGradient(32,32,2,32,32,30);
-  gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.38,'rgba(255,255,255,0.58)'); gr.addColorStop(1,'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0,0,64,64); return new THREE.CanvasTexture(c);
-})();
-function makeSnow(n, spread, size, opacity) {
-  const pos = new Float32Array(n*3), vel = new Float32Array(n);
-  for (let i=0;i<n;i++){ pos[i*3]=(rnd()-0.5)*spread; pos[i*3+1]=rnd()*48; pos[i*3+2]=(rnd()-0.5)*spread; vel[i]=1.4+rnd()*2.2; }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ map:softDisc, color:0xffffff, size, transparent:true, opacity, depthWrite:false, blending:THREE.AdditiveBlending })));
-  return { geo, vel, n, spread };
-}
-const snowFine  = makeSnow(1100, 96, 0.52, 0.85);
-const snowBokeh = makeSnow(150,  70, 1.55, 0.36);
-
-const SAK_N = 240, sakPos = new Float32Array(SAK_N*3);
-for (let i=0;i<SAK_N;i++){ sakPos[i*3]=(rnd()-0.5)*80; sakPos[i*3+1]=rnd()*38; sakPos[i*3+2]=(rnd()-0.5)*80; }
-const sakGeo = new THREE.BufferGeometry(); sakGeo.setAttribute('position', new THREE.BufferAttribute(sakPos, 3));
-const sakMat = new THREE.PointsMaterial({ map:softDisc, color:0xffa6d6, size:0.82, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending });
-scene.add(new THREE.Points(sakGeo, sakMat));
-
-const lanterns = [];
-const lanternMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.85, 1.18, 0.42), transparent: true, opacity: 0 });
-const lanternGeo = new THREE.CylinderGeometry(0.36, 0.25, 0.68, 8);
-for (let i=0;i<24;i++){
-  const l = new THREE.Mesh(lanternGeo, lanternMat);
-  l.position.set((rnd()-0.5)*78, 4 + rnd()*38, (rnd()-0.5)*78);
-  l.userData = { speed: 0.7 + rnd()*0.9, phase: rnd()*6.28 };
-  scene.add(l); lanterns.push(l);
-}
-
-// ==================== 13. CAMERA PRESETS & CLICK RAYCASTING ====================
-const VIEWS = [
-  { name:'全镇',   theta:  0.42, phi: 0.36, dist: 62, tx:  0.0, ty: 4.5, tz:  0.0 },
-  { name:'主树',   theta:  0.16, phi: 0.16, dist: 32, tx: -0.5, ty: 9.0, tz:  1.5 },
-  { name:'巨幕',   theta:  0.18, phi: 0.14, dist: 16, tx:  8.6, ty: 4.8, tz: -4.2 },
-  { name:'街角',   theta:  0.65, phi: 0.20, dist: 26, tx:-12.0, ty: 4.2, tz:-11.0 },
-  { name:'追电车', theta:  0.50, phi: 0.24, dist: 16, tx:  0.0, ty: 2.2, tz:  0.0, chaseTram: true },
-];
-const cam = {
-  cur:  { theta: VIEWS[0].theta, phi: VIEWS[0].phi, dist: 74, tx: 0, ty: 4.5, tz: 0 },
-  goal: { ...VIEWS[0] },
-  drag: false, px: 0, py: 0, moved: 0, downT: 0, chaseTram: false
-};
-function setView(i) {
-  state.activeView = i;
-  const v = VIEWS[i];
-  cam.chaseTram = !!v.chaseTram;
-  if (!cam.chaseTram) cam.goal = { theta: v.theta, phi: v.phi, dist: v.dist, tx: v.tx, ty: v.ty, tz: v.tz };
-  else { cam.goal.phi = v.phi; cam.goal.dist = v.dist; }
-  document.querySelectorAll('.v-btn').forEach((b, idx) => b.classList.toggle('on', idx === i));
-}
-document.querySelectorAll('.v-btn').forEach(b => b.onclick = () => setView(+b.dataset.v));
-document.getElementById('btnAutoCam').onclick = () => { state.autoCam = !state.autoCam; document.getElementById('btnAutoCam').classList.toggle('on', state.autoCam); };
-
-const raycaster = new THREE.Raycaster(), ptr = new THREE.Vector2();
-canvas.addEventListener('pointerdown', e => {
-  if (drawer.classList.contains('open')) closeDrawer();
-  cam.drag = true; cam.px = e.clientX; cam.py = e.clientY; cam.moved = 0; cam.downT = performance.now();
-  canvas.classList.add('drag');
-});
-window.addEventListener('pointermove', e => {
-  if (!cam.drag) return;
-  const dx = e.clientX - cam.px, dy = e.clientY - cam.py; cam.px = e.clientX; cam.py = e.clientY;
-  cam.moved += Math.abs(dx) + Math.abs(dy);
-  if (cam.moved > 5) { state.autoCam = false; cam.chaseTram = false; }
-  cam.goal.theta -= dx * 0.0052;
-  cam.goal.phi = clamp(cam.goal.phi + dy * 0.0046, 0.06, 1.32);
-});
-window.addEventListener('pointerup', e => {
-  if (!cam.drag) return;
-  cam.drag = false; canvas.classList.remove('drag');
-  if (cam.moved < 7 && performance.now() - cam.downT < 420) {
-    const r = canvas.getBoundingClientRect();
-    ptr.x = ((e.clientX - r.left)/r.width)*2 - 1; ptr.y = -((e.clientY - r.top)/r.height)*2 + 1;
-    raycaster.setFromCamera(ptr, camera);
-    const hits = raycaster.intersectObjects(clickableObjects, false);
-    if (hits.length) {
-      const ud = hits[0].object.userData;
-      if (ud.kind === 'lamp') {
-        triggerLampEffect(ud.lampIdx);
-      } else if (ud.kind === 'treeLed') {
-        const idx = ud.ledIndex, col = new THREE.Color(state.paintColor);
-        state.customColors[idx] = [Math.round(col.r*255), Math.round(col.g*255), Math.round(col.b*255)];
-        state.customActive = true;
-        sendCmd(`P:${idx},${state.customColors[idx][0]},${state.customColors[idx][1]},${state.customColors[idx][2]}`);
-        const wp = new THREE.Vector3(); hits[0].object.getWorldPosition(wp);
-        spawnParticles(wp, state.paintColor, 18, 2.8, false);
-        playChime(523.25 + idx * 45, 0.45);
-        toast(`✨ 点涂主树灯珠 #${idx + 1}（1:1 同步实体树 LED${idx + 1}）`);
-      } else if (ud.kind === 'treeStar') {
-        // Domino light wave across ALL 12 streetlamps + golden fireworks!
-        const wp = new THREE.Vector3(-0.5, 18.0, 1.5);
-        spawnParticles(wp, 0xffe07d, 55, 7.2, false);
-        spawnShockRing(new THREE.Vector3(-0.5, 0.2, 1.5), 0xffe07d, 26);
-        streetLamps.forEach((L, i) => { if (L) setTimeout(() => { L.boost = 1.4; spawnShockRing(new THREE.Vector3(L.sp.x, 0.2, L.sp.z), L.sp.col, 7); }, i * 85); });
-        playChime(784, 0.6); setTimeout(() => playChime(1046.5, 0.6), 110);
-        toast('🌟 主树顶星触发 · 全镇路灯波浪接力点亮！');
-      } else if (ud.kind === 'oledScreen') {
-        state.page = (state.page + 1) % 4; sendCmd('G:' + state.page);
-        playChime(880, 0.35); toast('🏢 切换广场 OLED 巨幕频道');
-      }
-    }
-  }
-});
-canvas.addEventListener('wheel', e => { e.preventDefault(); cam.goal.dist = clamp(cam.goal.dist * Math.exp(e.deltaY * 0.001), 12, 105); }, { passive: false });
-window.addEventListener('resize', () => { renderer.setSize(window.innerWidth, window.innerHeight, false); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); BloomPipe.resize(); });
-
-// ==================== 14. LIVE PLAZA OLED SCREEN + ANIMATION LOOP ====================
-function drawScreen(t) {
-  const W = 512, H = 256, ef = EFFECTS[state.effect];
-  const bg = sCtx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#040917'); bg.addColorStop(0.5, ef.mid); bg.addColorStop(1, '#080515');
-  sCtx.fillStyle = bg; sCtx.fillRect(0, 0, W, H);
-  if (state.page === 4 && state.hasDoodle) {
-    sCtx.imageSmoothingEnabled = false; sCtx.drawImage(dCan, 32, 16, W-64, H-32);
-  } else if (state.page === 1) {
-    sCtx.fillStyle = '#ffe49e'; sCtx.textAlign = 'center'; sCtx.font = 'bold 26px sans-serif';
-    sCtx.fillText('★  MERRY CHRISTMAS 2026  ★', W/2, 56);
-    sCtx.strokeStyle = ef.accent; sCtx.lineWidth = 5; sCtx.beginPath();
-    sCtx.moveTo(W/2, 82); sCtx.lineTo(W/2-55, 186); sCtx.lineTo(W/2+55, 186); sCtx.closePath(); sCtx.stroke();
-    sCtx.fillStyle = '#fff'; sCtx.font = 'bold 22px monospace'; sCtx.fillText(state.name, W/2, 224);
-  } else if (state.page === 2) {
-    sCtx.textAlign = 'center'; sCtx.fillStyle = '#fff5d8'; sCtx.font = 'bold 68px monospace';
-    sCtx.fillText(new Date().toTimeString().slice(0, 8), W/2, 148);
-    sCtx.fillStyle = ef.accent; sCtx.font = 'bold 20px sans-serif'; sCtx.fillText(state.name, W/2, 206);
-  } else if (state.page === 3) {
-    for (let i = 0; i < 12; i++) {
-      const val = Math.max(0.12, state.noteViz[i] + (state.playing ? 0.25*Math.abs(Math.sin(t*5+i)) : 0.08*Math.sin(t*2+i)));
-      sCtx.fillStyle = i % 2 ? ef.accent : '#ffe49e'; sCtx.fillRect(46 + i*36, 226 - val*150, 24, val*150);
-    }
-  } else {
-    sCtx.strokeStyle = 'rgba(245,212,135,0.82)'; sCtx.lineWidth = 3; sCtx.strokeRect(32, 18, W-64, H-36);
-    sCtx.textAlign = 'center';
-    sCtx.fillStyle = ef.accent; sCtx.font = 'bold 17px monospace'; sCtx.fillText('✦  LUMINA VALLEY · BY BAITICS  ✦', W/2, 56, 410);
-    sCtx.fillStyle = '#fff6d8'; sCtx.font = 'bold 56px -apple-system, sans-serif'; sCtx.fillText(state.name, W/2, 138, 410);
-    sCtx.fillStyle = '#9ceeff'; sCtx.font = '600 26px -apple-system, sans-serif'; sCtx.fillText(state.msg, W/2, 196, 410);
-  }
-  screenTex.needsUpdate = true;
-}
-
-function hsvRgb(h, s, v) {
-  h = ((h%1)+1)%1; const i=Math.floor(h*6), f=h*6-i, p=v*(1-s), q=v*(1-f*s), tt=v*(1-(1-f)*s);
-  return [[v,tt,p],[q,v,p],[p,v,tt],[p,q,v],[tt,p,v],[v,p,q]][i%6];
-}
-function evalLedRgb(idx, t) {
-  if (state.customActive) { const [r,g,b] = state.customColors[idx]; return [r/255, g/255, b/255]; }
-  const sp = state.speed / 55, e = state.effect;
-  if (idx === 0) return [1.0, 0.88, 0.45];
-  if (e === 0) return hsvRgb(0.45 + 0.18*Math.sin(t*0.7*sp + idx*0.4), 0.78, 1.0);
-  if (e === 1) return [0.72, 0.9, 1.0];
-  if (e === 2) return [1.0, 0.72, 0.25];
-  if (e === 3) return [1.0, 0.48, 0.16];
-  if (e === 4) return [1.0, 0.56, 0.84];
-  if (e === 5) return [1.0, 0.62, 0.28];
-  if (e === 6) return idx % 2 ? [0.18, 0.95, 1.0] : [0.95, 0.25, 0.92];
-  return hsvRgb(t*0.25*sp + idx/15, 0.85, 1.0);
-}
-
-const clock = new THREE.Clock();
-const c1 = new THREE.Color(), c2 = new THREE.Color(), c3 = new THREE.Color(), cTint = new THREE.Color(EFFECTS[0].tint);
-const tmpP = new THREE.Vector3(), tmpT = new THREE.Vector3(), tmpP2 = new THREE.Vector3(), tmpT2 = new THREE.Vector3();
-let frame = 0, foxAng = 0, carU = 0.12;
-
-function animate() {
-  requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const t = clock.elapsedTime;
-  const ef = EFFECTS[state.effect];
-  const sm = 1 - Math.exp(-dt * 2.4);
-  const briK = (state.brightness / 110) * (1.0 + state.beatPulse * 0.22);
-  state.beatPulse = Math.max(0, state.beatPulse - dt * 2.8);
-  state.blizzardBurst = Math.max(0, state.blizzardBurst - dt);
-  for (let i = 0; i < 12; i++) state.noteViz[i] = Math.max(0, state.noteViz[i] - dt * 2.2);
-
-  mixers.forEach(m => m.update(dt));
-
-  // Sky, Aurora, Lake & Cohesive Twilight Grading across all Diverse Assets!
-  skyUniforms.uTime.value = t;
-  skyUniforms.uZen.value.lerp(c1.set(ef.zen), sm);
-  skyUniforms.uMid.value.lerp(c2.set(ef.mid), sm);
-  skyUniforms.uHor.value.lerp(c3.set(ef.hor), sm);
-  scene.fog.color.lerp(c1.set(ef.fog), sm);
-  keyLight.color.lerp(c2.set(ef.key), sm);
-  warmFill.color.lerp(c3.set(ef.fill), sm);
-  waterUniforms.uTime.value = t;
-  waterUniforms.uCol.value.lerp(c1.set(ef.mid), sm);
-  screenUniforms.uTime.value = t;
-  screenUniforms.uAccent.value.lerp(c1.set(ef.accent), sm);
-  screenPavilion.userData.bounce.color.lerp(c1.set(ef.accent), sm);
-  cTint.lerp(c1.set(ef.tint), sm);
-  for (let i = 0; i < tintMats.length; i++) {
-    const m = tintMats[i];
-    if (m.color && m.userData.baseColor) m.color.copy(m.userData.baseColor).multiply(cTint);
-  }
-  auroraUniforms.uTime.value = t;
-  auroraUniforms.uAlpha.value = lerp(auroraUniforms.uAlpha.value, ef.aurora, sm);
-  lanternMat.opacity = lerp(lanternMat.opacity, ef.lanterns * 0.9, sm);
-  sakMat.opacity = lerp(sakMat.opacity, ef.sakura * 0.85, sm);
-
-  // Connected Irregular Winding Tram Loop (2 Articulated Cars!)
-  const trSpd = state.playing ? 0.036 : 0.025;
-  tramU = (tramU + dt * trSpd) % 1;
-  tramCurve.getPointAt(tramU, tmpP); tramCurve.getTangentAt(tramU, tmpT).normalize();
-  tramLead.position.set(tmpP.x, 0.10, tmpP.z);
-  tramLead.lookAt(tmpP.x + tmpT.x, 0.10, tmpP.z + tmpT.z);
-  const tailU = (tramU - 0.034 + 1) % 1;
-  tramCurve.getPointAt(tailU, tmpP2); tramCurve.getTangentAt(tailU, tmpT2).normalize();
-  tramTail.position.set(tmpP2.x, 0.10, tmpP2.z);
-  tramTail.lookAt(tmpP2.x + tmpT2.x, 0.10, tmpP2.z + tmpT2.z);
-
-  // Photorealistic Ferrari cruising smoothly along the Winding Town Boulevard!
-  if (actors.ferrari) {
-    carU = (carU + dt * 0.032) % 1;
-    roadCurve.getPointAt(carU, tmpP2); roadCurve.getTangentAt(carU, tmpT2).normalize();
-    actors.ferrari.position.set(tmpP2.x, 0.08, tmpP2.z);
-    actors.ferrari.lookAt(tmpP2.x - tmpT2.x, 0.08, tmpP2.z - tmpT2.z);
-  }
-
-  // Animated Fox around Giant Christmas Tree & Soaring Stork!
-  if (actors.fox) {
-    const tn = state.playing ? 'Run' : 'Walk';
-    const next = actors.foxActions[tn];
-    if (next && next !== actors.foxCur) { next.reset().fadeIn(0.35).play(); if (actors.foxCur) actors.foxCur.fadeOut(0.35); actors.foxCur = next; }
-    foxAng += dt * (state.playing ? 0.68 : 0.26);
-    actors.fox.position.set(-0.5 + Math.cos(foxAng) * 5.8, 0.04, 1.5 + Math.sin(foxAng) * 5.8);
-    actors.fox.rotation.y = -foxAng;
-  }
-  if (actors.stork) {
-    const ba = t * 0.28;
-    actors.stork.position.set(Math.cos(ba) * 24, 21 + Math.sin(t * 1.1) * 2.0, Math.sin(ba) * 24);
-    actors.stork.rotation.y = -ba;
-  }
-
-  // Sync Giant Tree 15 Clickable Hardware LEDs + 200 Fine Fairy Lights!
-  for (let i = 0; i < 15; i++) {
-    const [r, g, b] = evalLedRgb(i, t);
-    heroLedMeshes[i].material.color.setRGB(r * 1.9 * briK, g * 1.9 * briK, b * 1.9 * briK);
-  }
-  for (let i = 0; i < 200; i++) {
-    const [r, g, b] = evalLedRgb((i % 14) + 1, t + i * 0.08);
-    const tw = 0.68 + 0.32 * Math.sin(t * 3.8 + i);
-    c1.setRGB(r * 1.75 * tw * briK, g * 1.75 * tw * briK, b * 1.75 * tw * briK);
-    heroFairyInst.setColorAt(i, c1);
-  }
-  heroFairyInst.instanceColor.needsUpdate = true;
-  heroStar.rotation.y = t * 0.8;
-
-  // Interactive Streetlamp Pulse Boost & Active Magic FX Updates!
-  streetLamps.forEach(L => {
-    if (!L) return;
-    if (L.boost > 0) L.boost = Math.max(0, L.boost - dt * 1.1);
-    L.pl.intensity = 10 + L.boost * 28 + (state.effect === 6 ? Math.sin(t * 7 + L.sp.x) * 4 : 0);
-    L.orb.scale.setScalar(1.0 + L.boost * 0.65);
-  });
-  for (let i = fxBursts.length - 1; i >= 0; i--) {
-    const p = fxBursts[i];
-    if (p.userData.spiral) {
-      p.userData.ang += dt * 4.5;
-      p.position.x += Math.cos(p.userData.ang) * dt * 3.5;
-      p.position.z += Math.sin(p.userData.ang) * dt * 3.5;
-      p.position.y += dt * 3.8;
-    } else {
-      p.userData.vel.y -= 7.5 * dt;
-      p.position.addScaledVector(p.userData.vel, dt);
-    }
-    p.userData.life -= dt;
-    p.scale.setScalar(Math.max(0.001, p.userData.life));
-    if (p.userData.life <= 0) { scene.remove(p); fxBursts.splice(i, 1); }
-  }
-  for (let i = fxRings.length - 1; i >= 0; i--) {
-    const r = fxRings[i]; r.userData.life -= dt * 1.1;
-    const p = 1 - Math.max(0, r.userData.life);
-    r.scale.setScalar(1 + p * r.userData.maxScale);
-    r.material.opacity = Math.max(0, r.userData.life * 0.9);
-    if (r.userData.life <= 0) { scene.remove(r); fxRings.splice(i, 1); }
-  }
-  for (let i = fxBeams.length - 1; i >= 0; i--) {
-    const b = fxBeams[i]; b.userData.life -= dt * 0.75;
-    b.material.opacity = Math.max(0, b.userData.life * 0.65);
-    b.scale.x = b.scale.z = 0.6 + (1.4 - b.userData.life) * 0.9;
-    if (b.userData.life <= 0) { scene.remove(b); fxBeams.splice(i, 1); }
-  }
-
-  // Snowfall (speeds up dramatically when Frost Nova lamp triggers!), Sakura & Lanterns
-  const snowK = ef.snow * (state.blizzardBurst > 0 ? 2.8 : 1.0);
-  [snowFine, snowBokeh].forEach(ly => {
-    const arr = ly.geo.attributes.position.array;
-    for (let i = 0; i < ly.n; i++) {
-      arr[i*3] += Math.sin(t * 0.7 + i) * dt * 0.75 * snowK;
-      arr[i*3+1] -= ly.vel[i] * dt * snowK;
-      if (arr[i*3+1] < -0.5) { arr[i*3+1] = 44; arr[i*3] = (rnd()-0.5)*ly.spread; arr[i*3+2] = (rnd()-0.5)*ly.spread; }
-    }
-    ly.geo.attributes.position.needsUpdate = true;
-  });
-  if (sakMat.opacity > 0.02) {
-    const ka = sakGeo.attributes.position.array;
-    for (let i = 0; i < SAK_N; i++) { ka[i*3] += 1.4*dt; ka[i*3+1] -= 0.9*dt; if (ka[i*3+1] < 0 || ka[i*3] > 38) { ka[i*3+1] = 34; ka[i*3] = -38; } }
-    sakGeo.attributes.position.needsUpdate = true;
-  }
-  if (lanternMat.opacity > 0.02) lanterns.forEach(l => { l.position.y += l.userData.speed * dt; if (l.position.y > 44) l.position.y = 3; });
-
-  // Smooth Camera / Live Tram-Chase Camera!
-  if (cam.chaseTram) {
-    cam.goal.tx = tmpP.x; cam.goal.ty = 2.2; cam.goal.tz = tmpP.z;
-    cam.goal.theta = Math.atan2(-tmpT.x, -tmpT.z) + 0.48;
-  } else if (state.autoCam && !cam.drag) {
-    cam.goal.theta += dt * 0.052;
-  }
-  const ck = 1 - Math.exp(-dt * 4.5);
-  cam.cur.theta = lerp(cam.cur.theta, cam.goal.theta, ck);
-  cam.cur.phi   = lerp(cam.cur.phi,   cam.goal.phi,   ck);
-  cam.cur.dist  = lerp(cam.cur.dist,  cam.goal.dist,  ck);
-  cam.cur.tx    = lerp(cam.cur.tx,    cam.goal.tx,    ck);
-  cam.cur.ty    = lerp(cam.cur.ty,    cam.goal.ty,    ck);
-  cam.cur.tz    = lerp(cam.cur.tz,    cam.goal.tz,    ck);
-
-  const cp = Math.cos(cam.cur.phi), sp = Math.sin(cam.cur.phi);
-  camera.position.set(
-    cam.cur.tx + cam.cur.dist * cp * Math.sin(cam.cur.theta),
-    cam.cur.ty + cam.cur.dist * sp,
-    cam.cur.tz + cam.cur.dist * cp * Math.cos(cam.cur.theta)
-  );
-  camera.lookAt(cam.cur.tx, cam.cur.ty, cam.cur.tz);
-
-  if (frame++ % 4 === 0) drawScreen(t);
-  BloomPipe.render();
-}
-updateSkyBadge();
-animate();
+// Boot initial world from ?world=... URL parameter (default: voxel!)
+const params = new URLSearchParams(window.location.search);
+const initW = ['voxel', 'nordic', 'onsen', 'globe'].includes(params.get('world')) ? params.get('world') : 'voxel';
+document.querySelectorAll('.w-tab').forEach(x => x.classList.toggle('on', x.dataset.w === initW));
+engine.setWorld(initW);
 </script>
 </body>
 </html>
