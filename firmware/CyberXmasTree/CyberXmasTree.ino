@@ -73,6 +73,9 @@
 #define CHAR_STATE_UUID    "12250003-2026-4c45-4458-4d4153545245"
 #define CHAR_DOODLE_UUID   "12250004-2026-4c45-4458-4d4153545245"
 
+// ==================== TYPES (Declared before functions for Arduino .ino auto-prototyping) ====================
+struct Btn { uint8_t pin; bool last; uint32_t t0; bool longDone; };
+
 // ==================== 2D TREE GEOMETRY (1+2+3+4+5 = 15) ====================
 const uint8_t LED_ROW[LED_COUNT] = { 0, 1,1, 2,2,2, 3,3,3,3, 4,4,4,4,4 };
 const uint8_t LED_COL[LED_COUNT] = { 2, 1,3, 0,2,4, 0,1,3,4, 0,1,2,3,4 };
@@ -762,7 +765,6 @@ void updateOLED(uint32_t now) {
 }
 
 // ==================== BUTTONS & SERIAL TEST CONSOLE ====================
-struct Btn { uint8_t pin; bool last; uint32_t t0; bool longDone; };
 Btn btnMode  = { BTN_MODE_PIN,  HIGH, 0, false };
 Btn btnMusic = { BTN_MUSIC_PIN, HIGH, 0, false };
 
