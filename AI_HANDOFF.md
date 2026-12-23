@@ -36,6 +36,8 @@ cyber-xmas-tree/
 │   ├── platformio.ini                    # PlatformIO 配置（src_dir 指向 CyberXmasTree/）
 │   ├── flash.ps1 / flash.sh              # Windows / macOS / Linux 一键编译烧录脚本
 │   └── FLASH_GUIDE.md                    # 完整烧录、云端下载 .bin、串口调试与排障手册
+├── hardware/                             # 嘉立创 EDA 专业版原理图 + PCB 工程源文件
+│   └── CyberXmasTree_V2_Gold.epro2       # V2.3 完整工程（EasyEDA Pro v3/v4 `文件 -> 打开` 或拖入导入）
 └── manufacturing/                        # 嘉立创直接可打样的生产文件
     ├── CyberXmasTree_V2_Gold_Gerber.zip  # V2.3 终版黑金沉金 84×98mm 双面板 Gerber（0 DRC）
     └── CyberXmasTree_V2_BOM.xlsx         # 完整元件采购 BOM 表
@@ -129,7 +131,7 @@ Row 4: [10] [11] [12] [13] [14]     (col 0, 1, 2, 3, 4)
 
 ## 6. 当前状态与待办建议
 
-- ✅ **硬件 PCB V2.3**：已完成 0 DRC 审定与嘉立创沉金 Gerber 导出（`manufacturing/CyberXmasTree_V2_Gold_Gerber.zip`）。
+- ✅ **硬件 PCB V2.3**：已完成 0 DRC 审定，仓库同时包含可编辑工程源文件（`hardware/CyberXmasTree_V2_Gold.epro2`）与嘉立创沉金生产 Gerber（`manufacturing/CyberXmasTree_V2_Gold_Gerber.zip`）。
 - ✅ **固件 V2.1**：支持 Arduino-ESP32 2.x / 3.x / 4.x 全版本自动适配、I2S 6 复音八音盒、BLE 双向同步、二进制安全涂鸦、串口测试命令，并配有一键脚本与 GitHub Actions 自动编译（产出 `CyberXmasTree.ino.merged.bin`）。
 - ✅ **3D 伴生网页**：5 套独立风格（含最新 **Pinefall 松雪小镇** 情景连播与可分享中文贺卡）均可无硬件独立运行，且 BLE UUID / 队列写入 / 中文位图投屏与固件完全对齐。
 - 💡 **接手后可优先做的定制方向**：
