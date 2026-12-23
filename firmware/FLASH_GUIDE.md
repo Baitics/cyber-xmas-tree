@@ -1,6 +1,6 @@
 # 🔥 CyberXmasTree V2.1 固件编译与烧录指南（ESP32-C3 SuperMini）
 
-本固件已同时兼容 **Arduino-ESP32 Core 3.x（ESP-IDF 5.x，Arduino IDE 2.x 默认最新版）** 与 **Arduino-ESP32 Core 2.x（ESP-IDF 4.x，PlatformIO 默认版）**，并经 GitHub Actions 云端双环境编译验证。
+本固件已全版本兼容 **Arduino-ESP32 Core 4.x（新版 `<BLE.h>`）、3.x（ESP-IDF 5.x）与 2.x（ESP-IDF 4.x）**，并经 GitHub Actions 云端 `arduino-cli` + `PlatformIO` 双环境编译验证通过。
 
 ---
 

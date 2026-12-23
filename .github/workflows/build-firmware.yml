@@ -12,8 +12,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-arduino-core3:
-    name: Arduino-ESP32 3.x (arduino-cli + merged .bin)
+  build-arduino-latest:
+    name: Arduino-ESP32 Latest (4.x + merged .bin)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,7 +22,7 @@ jobs:
       - name: Install arduino-cli
         uses: arduino/setup-arduino-cli@v2
 
-      - name: Install ESP32 Core (latest 3.x) & Adafruit libraries
+      - name: Install ESP32 Core (latest) & Adafruit libraries
         run: |
           arduino-cli config init --overwrite
           arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
@@ -47,8 +47,8 @@ jobs:
             firmware/build/*.bin
           retention-days: 90
 
-  build-platformio-core2:
-    name: PlatformIO (espressif32 / Arduino-ESP32 2.x)
+  build-platformio:
+    name: PlatformIO (espressif32)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

@@ -9,7 +9,7 @@
 | :--- | :--- |
 | 🤖 **交接给其他 AI / 开发者必读** | **[`AI_HANDOFF.md`](./AI_HANDOFF.md)**（架构、引脚、BLE 协议与直接可复制的 AI 开场 Prompt） |
 | 🔥 **ESP32-C3 固件烧录与调试指南** | **[`firmware/FLASH_GUIDE.md`](./firmware/FLASH_GUIDE.md)**（含一键脚本 / Arduino IDE / PlatformIO / 云端预编译 `.bin`） |
-| 💻 **固件源码** | [`firmware/CyberXmasTree/CyberXmasTree.ino`](./firmware/CyberXmasTree/CyberXmasTree.ino)（同时兼容 Arduino-ESP32 2.x & 3.x） |
+| 💻 **固件源码** | [`firmware/CyberXmasTree/CyberXmasTree.ino`](./firmware/CyberXmasTree/CyberXmasTree.ino)（同时兼容 Arduino-ESP32 2.x / 3.x / 4.x） |
 | 🏭 **嘉立创生产 Gerber & BOM** | [`manufacturing/CyberXmasTree_V2_Gold_Gerber.zip`](./manufacturing/CyberXmasTree_V2_Gold_Gerber.zip) · [`CyberXmasTree_V2_BOM.xlsx`](./manufacturing/CyberXmasTree_V2_BOM.xlsx) |
 
 ---

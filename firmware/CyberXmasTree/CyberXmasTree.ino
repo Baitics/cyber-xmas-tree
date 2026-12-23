@@ -2,9 +2,10 @@
  * CyberXmasTree V2.1 — Black & 24K Gold ENIG Edition
  * Hardware: ESP32-C3 SuperMini + 15x WS2812B-Mini + 0.96" SSD1306 OLED + MAX98357A I2S Hi-Fi Speaker
  *
- * Compatible with BOTH:
- *   - Arduino-ESP32 Core 3.x (ESP-IDF 5.x, Arduino IDE 2.x default)
- *   - Arduino-ESP32 Core 2.x (ESP-IDF 4.x, PlatformIO espressif32@6.x default)
+ * Compatible with ALL Arduino-ESP32 Cores:
+ *   - Arduino-ESP32 Core 4.x (ESP-IDF 5.x/6.x, new unified <BLE.h> + i2s_std.h)
+ *   - Arduino-ESP32 Core 3.x (ESP-IDF 5.x, legacy <BLEDevice.h> + i2s_std.h)
+ *   - Arduino-ESP32 Core 2.x (ESP-IDF 4.x, legacy <BLEDevice.h> + driver/i2s.h)
  *
  * Interactive Features:
  *  - Web Bluetooth (BLE GATT) direct connection from https://baitics.github.io/cyber-xmas-tree/
@@ -29,14 +30,22 @@
 #include <WiFi.h>
 #include <time.h>
 #include <Preferences.h>
-#include <BLEDevice.h>
-#include <BLEServer.h>
-#include <BLEUtils.h>
-#include <BLE2902.h>
+#include <esp_idf_version.h>
+#include <esp_arduino_version.h>
 #include <Adafruit_NeoPixel.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include <esp_idf_version.h>
+
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 4
+  #define USE_NEW_BLE_V4 1
+  #include <BLE.h>
+#else
+  #define USE_NEW_BLE_V4 0
+  #include <BLEDevice.h>
+  #include <BLEServer.h>
+  #include <BLEUtils.h>
+  #include <BLE2902.h>
+#endif
 
 #if ESP_IDF_VERSION_MAJOR >= 5
   #include <driver/i2s_std.h>
@@ -73,7 +82,11 @@ Adafruit_NeoPixel strip(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 Adafruit_SSD1306  display(128, 64, &Wire, -1);
 Preferences       prefs;
 
+#if USE_NEW_BLE_V4
+BLECharacteristic  stateChar;
+#else
 BLECharacteristic* pStateChar = nullptr;
+#endif
 bool bleConnected = false;
 bool oledReady    = false;
 bool i2sReady     = false;
@@ -322,7 +335,6 @@ String escapeJson(const String& s) {
 }
 
 void notifyState() {
-  if (!pStateChar) return;
   String json = "{\"e\":" + String(currentEffect) +
                 ",\"b\":" + String(brightness) +
                 ",\"s\":" + String(animSpeed) +
@@ -332,8 +344,15 @@ void notifyState() {
                 ",\"v\":" + String(speakerVol) +
                 ",\"n\":\"" + escapeJson(recipientName) + "\"" +
                 ",\"g\":\"" + escapeJson(blessingText) + "\"}";
+#if USE_NEW_BLE_V4
+  if (!stateChar) return;
+  stateChar.setValue((const uint8_t*)json.c_str(), json.length());
+  if (bleConnected && stateChar.getSubscribedCount() > 0) stateChar.notify();
+#else
+  if (!pStateChar) return;
   pStateChar->setValue((uint8_t*)json.c_str(), json.length());
   if (bleConnected) pStateChar->notify();
+#endif
 }
 
 void handleCommand(const String& rawCmd) {
@@ -425,6 +444,88 @@ void handleCommand(const String& rawCmd) {
   notifyState();
 }
 
+#if USE_NEW_BLE_V4
+
+void initBLE() {
+  if (!BLE.begin(BLE_DEV_NAME)) {
+    Serial.println("[BLE] Initialization failed!");
+    return;
+  }
+  BLE.setMTU(185);
+  BLEServer server = BLE.createServer();
+  if (!server) {
+    Serial.println("[BLE] Failed to create server!");
+    return;
+  }
+
+  server.onConnect([](BLEServer /*srv*/, const BLEConnInfo& /*conn*/) {
+    bleConnected = true;
+    Serial.println("[BLE] Client connected");
+    triggerChime(880, 0.6f);
+    triggerChime(1175, 0.6f);
+    notifyState();
+  });
+  server.onDisconnect([](BLEServer srv, const BLEConnInfo& /*conn*/, uint8_t /*reason*/) {
+    bleConnected = false;
+    Serial.println("[BLE] Client disconnected -> restarting advertising");
+    srv.startAdvertising();
+  });
+
+  const BLEUUID svcUuid(SERVICE_UUID);
+  BLEService svc = server.createService(svcUuid);
+  if (!svc) {
+    Serial.println("[BLE] Failed to create service!");
+    return;
+  }
+
+  BLECharacteristic cmdChr = svc.createCharacteristic(
+    BLEUUID(CHAR_CMD_UUID),
+    BLEProperty::Write | BLEProperty::WriteNR,
+    BLEPermission::WriteOpen
+  );
+  if (cmdChr) {
+    cmdChr.onWrite([](BLECharacteristic& c, const BLEConnInfo& /*conn*/) {
+      handleCommand(c.getStringValue());
+    });
+  }
+
+  stateChar = svc.createCharacteristic(
+    BLEUUID(CHAR_STATE_UUID),
+    BLEProperty::Read | BLEProperty::Notify,
+    BLEPermission::ReadOpen
+  );
+
+  BLECharacteristic doodleChr = svc.createCharacteristic(
+    BLEUUID(CHAR_DOODLE_UUID),
+    BLEProperty::Write | BLEProperty::WriteNR,
+    BLEPermission::WriteOpen
+  );
+  if (doodleChr) {
+    doodleChr.onWrite([](BLECharacteristic& c, const BLEConnInfo& /*conn*/) {
+      // Binary-safe chunk format: [chunkIdx (0..7)] + 128 bytes bitmap (8 * 128 = 1024 bytes = 128x64 OLED)
+      size_t len = 0;
+      const uint8_t* pData = c.getValue(&len);
+      if (pData && len >= 2) {
+        uint8_t chunk = pData[0];
+        if (chunk < 8) {
+          size_t copyLen = min((size_t)128, len - 1);
+          memcpy(doodleBuf + chunk * 128, pData + 1, copyLen);
+          hasDoodle = true;
+          currentPage = 4;
+        }
+      }
+    });
+  }
+
+  server.start();
+  BLEAdvertising adv = BLE.getAdvertising();
+  adv.addServiceUUID(svcUuid);
+  adv.start();
+  notifyState();
+}
+
+#else
+
 class ServerCallbacks : public BLEServerCallbacks {
   void onConnect(BLEServer*) override {
     bleConnected = true;
@@ -498,6 +599,8 @@ void initBLE() {
   pAdv->start();
   notifyState();
 }
+
+#endif
 
 // ==================== LED ANIMATION ENGINE ====================
 uint32_t hsvColor(uint16_t hue, uint8_t sat, uint8_t val) {
