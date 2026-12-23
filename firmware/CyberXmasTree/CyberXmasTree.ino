@@ -1,6 +1,10 @@
 /*
- * CyberXmasTree V2 — Black & 24K Gold ENIG Edition
+ * CyberXmasTree V2.1 — Black & 24K Gold ENIG Edition
  * Hardware: ESP32-C3 SuperMini + 15x WS2812B-Mini + 0.96" SSD1306 OLED + MAX98357A I2S Hi-Fi Speaker
+ *
+ * Compatible with BOTH:
+ *   - Arduino-ESP32 Core 3.x (ESP-IDF 5.x, Arduino IDE 2.x default)
+ *   - Arduino-ESP32 Core 2.x (ESP-IDF 4.x, PlatformIO espressif32@6.x default)
  *
  * Interactive Features:
  *  - Web Bluetooth (BLE GATT) direct connection from https://baitics.github.io/cyber-xmas-tree/
@@ -8,12 +12,16 @@
  *  - Live Interactive Piano Notes (play on web app -> real tree plays & sparkles!)
  *  - 8 Spatial 2D LED Animations + Per-LED Custom Paint Mode (15 pixels)
  *  - 128x64 OLED Gift Card + Animated Tree + Live Pixel Doodle Canvas + Optional Wi-Fi NTP Clock
+ *  - USB Serial Monitor (115200 baud) interactive diagnostics & command tester
  *
  * Arduino IDE Setup:
- *  - Board: "ESP32C3 Dev Module"
- *  - USB CDC On Boot: "Enabled"
- *  - Partition Scheme: "Huge APP (3MB No OTA/1MB SPIFFS)"  <-- recommended for BLE + WiFi
- *  - Libraries: Adafruit NeoPixel, Adafruit GFX Library, Adafruit SSD1306
+ *  - Board:            "ESP32C3 Dev Module"
+ *  - USB CDC On Boot:  "Enabled"
+ *  - Partition Scheme: "Huge APP (3MB No OTA/1MB SPIFFS)"  <-- required for BLE + WiFi
+ *  - Libraries:        Adafruit NeoPixel, Adafruit GFX Library, Adafruit SSD1306
+ *
+ * PlatformIO Setup:
+ *  - Run inside firmware/:  pio run -t upload
  */
 
 #include <Arduino.h>
@@ -28,13 +36,20 @@
 #include <Adafruit_NeoPixel.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include "driver/i2s.h"
+#include <esp_idf_version.h>
+
+#if ESP_IDF_VERSION_MAJOR >= 5
+  #include <driver/i2s_std.h>
+#else
+  #include "driver/i2s.h"
+#endif
 
 // ==================== V2 HARDWARE PINOUT (Matches PCB V2 100%) ====================
 #define LED_PIN         4
 #define LED_COUNT       15
 #define I2C_SDA_PIN     6
 #define I2C_SCL_PIN     7
+#define OLED_I2C_ADDR   0x3C   // Change to 0x3D if your 0.96" OLED module uses 0x3D
 #define I2S_BCLK_PIN    5
 #define I2S_LRC_PIN     1
 #define I2S_DIN_PIN     0
@@ -42,7 +57,7 @@
 #define BTN_MUSIC_PIN   10
 #define EXT_IO_PIN      20
 
-// ==================== BLE GATT UUIDs (Matches GitHub Pages Web App) ====================
+// ==================== BLE GATT UUIDs (Matches Web App 100%) ====================
 #define BLE_DEV_NAME       "CyberXmasTree"
 #define SERVICE_UUID       "12250001-2026-4c45-4458-4d4153545245"
 #define CHAR_CMD_UUID      "12250002-2026-4c45-4458-4d4153545245"
@@ -60,28 +75,32 @@ Preferences       prefs;
 
 BLECharacteristic* pStateChar = nullptr;
 bool bleConnected = false;
+bool oledReady    = false;
+bool i2sReady     = false;
+
+#if ESP_IDF_VERSION_MAJOR >= 5
+i2s_chan_handle_t i2sTxChan = nullptr;
+#endif
 
 // ==================== APP STATE ====================
 String  recipientName = "FOR YOU";
 String  blessingText  = "Merry Christmas!";
 uint8_t currentEffect = 0;   // 0..7 animations, 8 = custom paint
-uint8_t brightness    = 90;
+uint8_t brightness    = 90;  // 10..200 (default 90 keeps USB current ~180-320mA)
 uint8_t animSpeed     = 3;   // 1..5
 bool    ledsEnabled   = true;
 
 uint8_t customRGB[LED_COUNT][3];
-uint8_t sparkleFlash[LED_COUNT] = {0}; // live note sparkle overlay!
+uint8_t sparkleFlash[LED_COUNT] = {0}; // live note sparkle overlay
 
 const uint8_t NUM_PAGES = 5;
 uint8_t currentPage = 0; // 0=Card, 1=Tree, 2=Clock/BLE, 3=MusicBox, 4=Doodle
-uint8_t doodleBuf[1024]; // 128x64 1-bit bitmap drawn from web app!
+uint8_t doodleBuf[1024]; // 128x64 1-bit bitmap drawn from web app
 bool    hasDoodle = false;
 
 bool    musicPlaying = false;
 uint8_t currentSong  = 0;
 uint8_t speakerVol   = 65; // 0..100
-
-bool    wifiSynced   = false;
 
 const char* EFFECT_NAMES[9] = {
   "Gold Starlight", "Rainbow Wave", "Winter Snow", "Candy Cane",
@@ -115,6 +134,23 @@ void initSynth() {
   }
   memset(voices, 0, sizeof(voices));
 
+#if ESP_IDF_VERSION_MAJOR >= 5
+  i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
+  if (i2s_new_channel(&chan_cfg, &i2sTxChan, NULL) == ESP_OK) {
+    i2s_std_config_t std_cfg = {};
+    std_cfg.clk_cfg  = I2S_STD_CLK_DEFAULT_CONFIG(SAMPLE_RATE);
+    std_cfg.slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
+    std_cfg.gpio_cfg.mclk = I2S_GPIO_UNUSED;
+    std_cfg.gpio_cfg.bclk = (gpio_num_t)I2S_BCLK_PIN;
+    std_cfg.gpio_cfg.ws   = (gpio_num_t)I2S_LRC_PIN;
+    std_cfg.gpio_cfg.dout = (gpio_num_t)I2S_DIN_PIN;
+    std_cfg.gpio_cfg.din  = I2S_GPIO_UNUSED;
+    if (i2s_channel_init_std_mode(i2sTxChan, &std_cfg) == ESP_OK &&
+        i2s_channel_enable(i2sTxChan) == ESP_OK) {
+      i2sReady = true;
+    }
+  }
+#else
   i2s_config_t i2s_cfg = {
     .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX),
     .sample_rate = SAMPLE_RATE,
@@ -134,9 +170,12 @@ void initSynth() {
     .data_out_num = I2S_DIN_PIN,
     .data_in_num = I2S_PIN_NO_CHANGE
   };
-  i2s_driver_install(I2S_NUM_0, &i2s_cfg, 0, NULL);
-  i2s_set_pin(I2S_NUM_0, &pin_cfg);
-  i2s_zero_dma_buffer(I2S_NUM_0);
+  if (i2s_driver_install(I2S_NUM_0, &i2s_cfg, 0, NULL) == ESP_OK &&
+      i2s_set_pin(I2S_NUM_0, &pin_cfg) == ESP_OK) {
+    i2s_zero_dma_buffer(I2S_NUM_0);
+    i2sReady = true;
+  }
+#endif
 }
 
 void triggerChime(float freqHz, float velocity = 0.85f, float decayRate = 0.99972f) {
@@ -156,17 +195,22 @@ void triggerChime(float freqHz, float velocity = 0.85f, float decayRate = 0.9997
   voices[slot].amp      = velocity;
   portEXIT_CRITICAL(&synthMux);
 
-  // Sparkle LED row corresponding to pitch!
+  // Sparkle LED row corresponding to pitch (high notes near top star)
   int row = constrain((int)((freqHz - 260.0f) / 140.0f), 0, 4);
-  row = 4 - row; // high notes sparkle near the top star!
+  row = 4 - row;
   for (int i = 0; i < LED_COUNT; i++) {
     if (LED_ROW[i] == row) sparkleFlash[i] = 255;
   }
 }
 
 void audioTask(void* param) {
+  (void)param;
   int16_t buf[256 * 2]; // stereo interleaved
   while (true) {
+    if (!i2sReady) {
+      vTaskDelay(pdMS_TO_TICKS(50));
+      continue;
+    }
     float volScale = (speakerVol / 100.0f) * 0.28f;
     for (int s = 0; s < 256; s++) {
       float mix = 0.0f;
@@ -191,14 +235,18 @@ void audioTask(void* param) {
       buf[s * 2 + 1] = (int16_t)out;
     }
     size_t written = 0;
+#if ESP_IDF_VERSION_MAJOR >= 5
+    i2s_channel_write(i2sTxChan, buf, sizeof(buf), &written, portMAX_DELAY);
+#else
     i2s_write(I2S_NUM_0, buf, sizeof(buf), &written, portMAX_DELAY);
+#endif
   }
 }
 
 // ==================== POLYPHONIC CHRISTMAS MUSIC BOX SCORES ====================
 struct ChordStep { uint16_t melody; uint16_t bass; uint16_t durMs; };
 
-// Song 0: Jingle Bells (Music Box Arrangement with Bass Harmony!)
+// Song 0: Jingle Bells
 const ChordStep SONG_0[] = {
   {659,262,260},{659,0,260},{659,330,520},
   {659,262,260},{659,0,260},{659,330,520},
@@ -219,7 +267,7 @@ const ChordStep SONG_1[] = {
   {440,220,280},{587,294,280},{494,247,280},{523,262,720},
   {0,0,400}
 };
-// Song 2: Silent Night (Warm Lullaby)
+// Song 2: Silent Night
 const ChordStep SONG_2[] = {
   {784,262,480},{880,0,160},{784,330,320},{659,262,760},
   {784,262,480},{880,0,160},{784,330,320},{659,262,760},
@@ -262,6 +310,17 @@ void updateSequencer() {
 }
 
 // ==================== BLE CALLBACKS & STATE SYNC ====================
+String escapeJson(const String& s) {
+  String out;
+  out.reserve(s.length() + 4);
+  for (size_t i = 0; i < s.length(); i++) {
+    char ch = s.charAt(i);
+    if (ch == '"' || ch == '\\') out += '\\';
+    if (ch >= 32) out += ch;
+  }
+  return out;
+}
+
 void notifyState() {
   if (!pStateChar) return;
   String json = "{\"e\":" + String(currentEffect) +
@@ -271,13 +330,15 @@ void notifyState() {
                 ",\"m\":" + String(musicPlaying ? 1 : 0) +
                 ",\"t\":" + String(currentSong) +
                 ",\"v\":" + String(speakerVol) +
-                ",\"n\":\"" + recipientName + "\"" +
-                ",\"g\":\"" + blessingText + "\"}";
-  pStateChar->setValue(json.c_str());
+                ",\"n\":\"" + escapeJson(recipientName) + "\"" +
+                ",\"g\":\"" + escapeJson(blessingText) + "\"}";
+  pStateChar->setValue((uint8_t*)json.c_str(), json.length());
   if (bleConnected) pStateChar->notify();
 }
 
-void handleCommand(const String& cmd) {
+void handleCommand(const String& rawCmd) {
+  String cmd = rawCmd;
+  cmd.trim();
   if (cmd.length() < 2) return;
   char op = cmd.charAt(0);
   String val = (cmd.length() > 2 && cmd.charAt(1) == ':') ? cmd.substring(2) : cmd.substring(1);
@@ -288,20 +349,23 @@ void handleCommand(const String& cmd) {
       currentEffect = constrain(val.toInt(), 0, 8);
       prefs.putUChar("eff", currentEffect);
       break;
-    case 'B': // Brightness
+    case 'B': // Brightness 10..200
       brightness = constrain(val.toInt(), 10, 200);
       prefs.putUChar("bri", brightness);
       break;
-    case 'S': // Speed 1..5
-      animSpeed = constrain(val.toInt(), 1, 5);
+    case 'S': { // Speed: accepts 1..5 directly OR 15..120 (auto-mapped to 1..5)
+      int raw = val.toInt();
+      if (raw > 5) animSpeed = constrain((int)roundf((raw - 15.0f) / 105.0f * 4.0f + 1.0f), 1, 5);
+      else         animSpeed = constrain(raw, 1, 5);
       break;
+    }
     case 'P': { // Paint single pixel: P:idx,r,g,b
-      int c1 = val.indexOf(','), c2 = val.indexOf(',', c1+1), c3 = val.indexOf(',', c2+1);
+      int c1 = val.indexOf(','), c2 = val.indexOf(',', c1 + 1), c3 = val.indexOf(',', c2 + 1);
       if (c1 > 0 && c2 > c1 && c3 > c2) {
         int idx = constrain(val.substring(0, c1).toInt(), 0, LED_COUNT - 1);
-        customRGB[idx][0] = constrain(val.substring(c1+1, c2).toInt(), 0, 255);
-        customRGB[idx][1] = constrain(val.substring(c2+1, c3).toInt(), 0, 255);
-        customRGB[idx][2] = constrain(val.substring(c3+1).toInt(), 0, 255);
+        customRGB[idx][0] = constrain(val.substring(c1 + 1, c2).toInt(), 0, 255);
+        customRGB[idx][1] = constrain(val.substring(c2 + 1, c3).toInt(), 0, 255);
+        customRGB[idx][2] = constrain(val.substring(c3 + 1).toInt(), 0, 255);
         currentEffect = 8;
         ledsEnabled = true;
       }
@@ -352,34 +416,52 @@ void handleCommand(const String& cmd) {
         WiFi.mode(WIFI_STA);
         WiFi.begin(ssid.c_str(), pass.c_str());
         configTime(8 * 3600, 0, "ntp.aliyun.com", "pool.ntp.org");
+        Serial.printf("[WiFi] Connecting to %s...\n", ssid.c_str());
       }
       break;
     }
   }
+  Serial.printf("[CMD] %s\n", cmd.c_str());
   notifyState();
 }
 
 class ServerCallbacks : public BLEServerCallbacks {
-  void onConnect(BLEServer*) override { bleConnected = true; triggerChime(880, 0.6f); triggerChime(1175, 0.6f); }
-  void onDisconnect(BLEServer* s) override { bleConnected = false; s->startAdvertising(); }
+  void onConnect(BLEServer*) override {
+    bleConnected = true;
+    Serial.println("[BLE] Client connected");
+    triggerChime(880, 0.6f);
+    triggerChime(1175, 0.6f);
+    notifyState();
+  }
+  void onDisconnect(BLEServer* s) override {
+    bleConnected = false;
+    Serial.println("[BLE] Client disconnected -> restarting advertising");
+    s->startAdvertising();
+  }
 };
 
 class CmdCallbacks : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic* c) override {
-    String val = String(c->getValue().c_str());
+    uint8_t* pData = c->getData();
+    size_t len = c->getLength();
+    if (!pData || len == 0) return;
+    String val;
+    val.reserve(len);
+    for (size_t i = 0; i < len; i++) val += (char)pData[i];
     handleCommand(val);
   }
 };
 
 class DoodleCallbacks : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic* c) override {
-    // Chunk format: [chunkIdx (0..7)] + 128 bytes bitmap data (total 8 * 128 = 1024 bytes = 128x64 OLED!)
-    std::string raw = c->getValue();
-    if (raw.size() >= 2) {
-      uint8_t chunk = (uint8_t)raw[0];
+    // Binary-safe chunk format: [chunkIdx (0..7)] + 128 bytes bitmap (8 * 128 = 1024 bytes = 128x64 OLED)
+    uint8_t* pData = c->getData();
+    size_t len = c->getLength();
+    if (pData && len >= 2) {
+      uint8_t chunk = pData[0];
       if (chunk < 8) {
-        size_t len = min((size_t)128, raw.size() - 1);
-        memcpy(doodleBuf + chunk * 128, raw.data() + 1, len);
+        size_t copyLen = min((size_t)128, len - 1);
+        memcpy(doodleBuf + chunk * 128, pData + 1, copyLen);
         hasDoodle = true;
         currentPage = 4;
       }
@@ -438,7 +520,7 @@ void renderLEDs(uint32_t now) {
     } else {
       uint32_t c = 0;
       switch (eff) {
-        case 0: // Gold Starlight (Matches Black + 24K Gold PCB!)
+        case 0: // Gold Starlight (Matches Black + 24K Gold PCB)
           if (i == 0) {
             uint8_t p = 190 + (uint8_t)(65.0f * sinf(t * 0.004f));
             c = strip.Color(p, (uint8_t)(p * 0.72f), 15);
@@ -446,10 +528,10 @@ void renderLEDs(uint32_t now) {
             float tw = 0.45f + 0.55f * sinf(t * 0.003f + i * 1.7f);
             uint8_t v = (uint8_t)(255 * tw);
             uint8_t k = (i + (now / 5000UL)) % 4;
-            if (k == 0)      c = strip.Color(v, (uint8_t)(v * 0.68f), 10); // Warm Gold
-            else if (k == 1) c = strip.Color(v, v / 14, v / 10);           // Ruby Red
-            else if (k == 2) c = strip.Color(v / 14, v, v / 6);            // Emerald
-            else             c = strip.Color(v / 3, (uint8_t)(v * 0.85f), v); // Ice Diamond
+            if (k == 0)      c = strip.Color(v, (uint8_t)(v * 0.68f), 10);
+            else if (k == 1) c = strip.Color(v, v / 14, v / 10);
+            else if (k == 2) c = strip.Color(v / 14, v, v / 6);
+            else             c = strip.Color(v / 3, (uint8_t)(v * 0.85f), v);
           }
           break;
         case 1:
@@ -463,7 +545,7 @@ void renderLEDs(uint32_t now) {
         }
         case 3: {
           uint8_t ph = (i + (t / 240UL)) % 3;
-          c = (i == 0) ? strip.Color(255, 200, 40) : (ph==0 ? strip.Color(255,18,28) : (ph==1 ? strip.Color(240,240,255) : strip.Color(15,215,60)));
+          c = (i == 0) ? strip.Color(255, 200, 40) : (ph == 0 ? strip.Color(255, 18, 28) : (ph == 1 ? strip.Color(240, 240, 255) : strip.Color(15, 215, 60)));
           break;
         }
         case 4: {
@@ -487,7 +569,7 @@ void renderLEDs(uint32_t now) {
       r = (c >> 16) & 0xFF; g = (c >> 8) & 0xFF; b = c & 0xFF;
     }
 
-    // Blend live note sparkle flash cleanly!
+    // Blend live note sparkle flash
     if (sparkleFlash[i] > 0) {
       r = min(255, r + sparkleFlash[i]);
       g = min(255, g + (int)(sparkleFlash[i] * 0.85f));
@@ -513,6 +595,7 @@ void drawCentered(const String& txt, int y, uint8_t size) {
 }
 
 void updateOLED(uint32_t now) {
+  if (!oledReady) return;
   display.clearDisplay();
   display.setTextColor(SSD1306_WHITE);
 
@@ -544,7 +627,7 @@ void updateOLED(uint32_t now) {
     display.fillRect(cx - 4, 52, 8, 9, SSD1306_WHITE);
     display.setTextSize(1);
     display.setCursor(60, 10); display.print("CYBER XMAS");
-    display.setCursor(60, 23); display.print("GOLD V2.0");
+    display.setCursor(60, 23); display.print("GOLD V2.1");
     display.setCursor(60, 37); display.print(recipientName.substring(0, 10));
     display.setCursor(60, 51); display.print(bleConnected ? "BLE Linked" : "Ready BLE");
   } else if (currentPage == 2) {
@@ -575,7 +658,7 @@ void updateOLED(uint32_t now) {
   display.display();
 }
 
-// ==================== BUTTONS ====================
+// ==================== BUTTONS & SERIAL TEST CONSOLE ====================
 struct Btn { uint8_t pin; bool last; uint32_t t0; bool longDone; };
 Btn btnMode  = { BTN_MODE_PIN,  HIGH, 0, false };
 Btn btnMusic = { BTN_MUSIC_PIN, HIGH, 0, false };
@@ -591,8 +674,32 @@ uint8_t pollBtn(Btn& b) {
   return ev;
 }
 
+void printStatus() {
+  Serial.println("\n=== CyberXmasTree V2.1 Status ===");
+  Serial.printf("IDF: %d.%d | BLE: %s (%s)\n", ESP_IDF_VERSION_MAJOR, ESP_IDF_VERSION_MINOR, BLE_DEV_NAME, bleConnected ? "Connected" : "Advertising");
+  Serial.printf("OLED(0x%02X): %s | I2S: %s | Effect: %d (%s) | Bri: %d | Vol: %d%%\n",
+                OLED_I2C_ADDR, oledReady ? "OK" : "NOT FOUND", i2sReady ? "OK" : "ERR",
+                currentEffect, EFFECT_NAMES[currentEffect], brightness, speakerVol);
+  Serial.println("Type any BLE command over Serial (e.g. E:1, N:Alice, T:0,1, K:880, or 'info')");
+}
+
+void pollSerial() {
+  if (!Serial.available()) return;
+  String line = Serial.readStringUntil('\n');
+  line.trim();
+  if (line.length() == 0) return;
+  if (line.equalsIgnoreCase("info") || line.equalsIgnoreCase("status")) {
+    printStatus();
+  } else {
+    handleCommand(line);
+  }
+}
+
 // ==================== SETUP & LOOP ====================
 void setup() {
+  Serial.begin(115200);
+  delay(200); // Brief pause for USB CDC; never block so wall-charger boot is instant!
+
   pinMode(BTN_MODE_PIN, INPUT_PULLUP);
   pinMode(BTN_MUSIC_PIN, INPUT_PULLUP);
 
@@ -615,14 +722,14 @@ void setup() {
   strip.show();
 
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
-  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
-  for (int i = 0; i < 14; i++) flakes[i] = { (float)random(0,128), (float)random(0,64), 0.4f + random(0,10)*0.08f };
+  oledReady = display.begin(SSD1306_SWITCHCAPVCC, OLED_I2C_ADDR);
+  for (int i = 0; i < 14; i++) flakes[i] = { (float)random(0, 128), (float)random(0, 64), 0.4f + random(0, 10) * 0.08f };
 
-  // Start Hi-Fi I2S Polyphonic Music Box synthesizer task!
+  // Start Hi-Fi I2S Polyphonic Music Box synthesizer task
   initSynth();
   xTaskCreate(audioTask, "i2s_synth", 4096, NULL, 2, NULL);
 
-  // Start Web Bluetooth GATT Server!
+  // Start Web Bluetooth GATT Server
   initBLE();
 
   // Optional auto-connect saved Wi-Fi for NTP clock
@@ -633,7 +740,9 @@ void setup() {
     configTime(8 * 3600, 0, "ntp.aliyun.com", "pool.ntp.org");
   }
 
-  // Startup golden music-box arpeggio!
+  printStatus();
+
+  // Startup golden music-box arpeggio
   triggerChime(523.25f, 0.7f); delay(110);
   triggerChime(659.25f, 0.7f); delay(110);
   triggerChime(783.99f, 0.8f); delay(110);
@@ -645,6 +754,7 @@ uint32_t lastLedMs = 0, lastOledMs = 0;
 void loop() {
   uint32_t now = millis();
   updateSequencer();
+  pollSerial();
 
   uint8_t ev1 = pollBtn(btnMode);
   if (ev1 == 1) {

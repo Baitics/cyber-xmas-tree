@@ -1,0 +1,67 @@
+name: Build ESP32-C3 Firmware
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'firmware/**'
+      - '.github/workflows/build-firmware.yml'
+  pull_request:
+    paths:
+      - 'firmware/**'
+  workflow_dispatch:
+
+jobs:
+  build-arduino-core3:
+    name: Arduino-ESP32 3.x (arduino-cli + merged .bin)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install arduino-cli
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 Core (latest 3.x) & Adafruit libraries
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install "Adafruit NeoPixel" "Adafruit GFX Library" "Adafruit SSD1306"
+
+      - name: Compile CyberXmasTree.ino for ESP32-C3 SuperMini
+        run: |
+          mkdir -p firmware/build
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app \
+            --output-dir firmware/build \
+            firmware/CyberXmasTree
+          ls -lh firmware/build
+
+      - name: Upload compiled firmware binaries (incl. merged.bin @ 0x0)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberXmasTree-ESP32C3-Firmware
+          path: |
+            firmware/build/*.bin
+          retention-days: 90
+
+  build-platformio-core2:
+    name: PlatformIO (espressif32 / Arduino-ESP32 2.x)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO
+        run: pip install -U platformio
+
+      - name: Build with PlatformIO
+        working-directory: firmware
+        run: pio run

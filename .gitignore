@@ -1,7 +1,10 @@
 scripts/
 pcb_preview_raw.png
 pcb_final_preview.png
+pcb_baitics_sig_closeup.png
 manufacturing/CyberXmasTree_Gerber.zip
 manufacturing/CyberXmasTree_BOM.xlsx
+firmware/build/
+firmware/.pio/
 *.log
 .DS_Store
